@@ -1,0 +1,127 @@
+  // Load teacher profile, statistics, classes and conversations.
+  useEffect(() => {
+    let active = true;
+
+    async function loadTeacherDashboard() {
+      try {
+        setError("");
+        setOverviewError("");
+        setClassesError("");
+        setClassesLoading(true);
+
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (!active) return;
+
+        if (!session) {
+          router.replace("/login");
+          return;
+        }
+
+        // Load teacher profile.
+        const user = await apiRequest("/profile/me/");
+
+        if (!active) return;
+
+        if (user.role !== "teacher") {
+          router.replace("/");
+          return;
+        }
+
+        setProfile(user);
+
+        // Load dashboard statistics.
+        try {
+          const overviewData = await apiRequest(
+            "/teacher/dashboard/overview/"
+          );
+
+          if (!active) return;
+
+          setOverview(overviewData as DashboardOverview);
+        } catch (err) {
+          if (active) {
+            setOverviewError(
+              err instanceof Error
+                ? err.message
+                : "Unable to load dashboard statistics."
+            );
+          }
+        }
+
+        // Load classes assigned to the teacher.
+        try {
+          const classesData = await apiRequest("/teacher/classes/");
+
+          if (!active) return;
+
+          const result = classesData as TeacherClassesResponse;
+
+          setTeacherClasses(result.classes || []);
+
+          if (result.classes && result.classes.length > 0) {
+            setSelectedClassId(result.classes[0].id);
+          }
+        } catch (err) {
+          if (active) {
+            setClassesError(
+              err instanceof Error
+                ? err.message
+                : "Unable to load your classes."
+            );
+          }
+        } finally {
+          if (active) {
+            setClassesLoading(false);
+          }
+        }
+
+        // Load parent conversations.
+        const data = await apiRequest("/threads/");
+
+        if (!active) return;
+
+        const loadedThreads = data as ApiThread[];
+
+        setThreads(loadedThreads);
+
+        if (loadedThreads.length > 0) {
+          setSelectedThreadId(loadedThreads[0].id);
+        }
+      } catch (err) {
+        if (active) {
+          const errorMessage =
+            err instanceof Error
+              ? err.message
+              : "Unable to load teacher dashboard.";
+
+          if (
+            errorMessage === "Please log in to continue." ||
+            errorMessage.includes("401")
+          ) {
+            router.replace("/login");
+            return;
+          }
+
+          setError(errorMessage);
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadTeacherDashboard();
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  // Get the currently selected conversation.
+  const selectedThread = threads.find(
+    (thread) => thread.id === selectedThreadId
+  );

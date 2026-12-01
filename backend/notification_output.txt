@@ -1,0 +1,892 @@
+Performing system checks...
+
+System check identified no issues (0 silenced).
+November 27, 2026 - 13:09:27
+Django version 6.1.3, using settings 'config.settings'
+Starting WSGI development server at http://127.0.0.1:8000/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/6.1/howto/deployment/
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.coAUTH DEBUG - URL:
+ AUTH DEBUG - KEY PREFIX:https://ybualbxrwhcpgmtfmhnw.supabase.co
+ eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: AUTH DEBUG - URL:https://ybualbxrwhcpgmtfmhnw.supabase.co 
+AUTH DEBUG - KEY PREFIX: eyJhbGciOihttps://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX:
+ eyJhbGciOi
+AUTH DEBUG - KEY LENGTH:AUTH DEBUG - KEY LENGTH: 208 
+208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: AUTH DEBUG - URL:208
+ https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - URL:AUTH DEBUG - KEY LENGTH: 208
+ https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL:AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX:  https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX:eyJhbGciOi eyJhbGciOi
+AUTH DEBUG - KEY LENGTH:
+AUTH DEBUG - KEY LENGTH:  208
+208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.cohttps://ybualbxrwhcpgmtfmhnw.supabase.co
+
+AUTH DEBUG - KEY PREFIX: eyJhbGciOiAUTH DEBUG - KEY PREFIX:
+ AUTH DEBUG - KEY LENGTH:eyJhbGciOi 
+208AUTH DEBUG - KEY LENGTH:
+ 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.coAUTH DEBUG - URL:
+ AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH:https://ybualbxrwhcpgmtfmhnw.supabase.co 208
+
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL:AUTH DEBUG - URL:  https://ybualbxrwhcpgmtfmhnw.supabase.cohttps://ybualbxrwhcpgmtfmhnw.supabase.co
+
+AUTH DEBUG - KEY PREFIX:AUTH DEBUG - KEY PREFIX:  eyJhbGciOieyJhbGciOi
+
+AUTH DEBUG - KEY LENGTH:AUTH DEBUG - KEY LENGTH:  208208
+
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL:AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co https://ybualbxrwhcpgmtfmhnw.supabase.co
+
+AUTH DEBUG - KEY PREFIX:AUTH DEBUG - KEY PREFIX:  eyJhbGciOieyJhbGciOi
+
+AUTH DEBUG - KEY LENGTH:AUTH DEBUG - KEY LENGTH:  208208
+
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL:AUTH DEBUG - URL:  https://ybualbxrwhcpgmtfmhnw.supabase.cohttps://ybualbxrwhcpgmtfmhnw.supabase.co
+
+AUTH DEBUG - KEY PREFIX:AUTH DEBUG - KEY PREFIX: eyJhbGciOi 
+eyJhbGciOiAUTH DEBUG - KEY LENGTH:
+ AUTH DEBUG - KEY LENGTH:208 208
+
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.coAUTH DEBUG - URL:
+ AUTH DEBUG - KEY PREFIX: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX:eyJhbGciOi 
+eyJhbGciOiAUTH DEBUG - KEY LENGTH: 
+208AUTH DEBUG - KEY LENGTH:
+ 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX:208 
+eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208AUTH DEBUG - URL:
+ https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.coAUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+
+AUTH DEBUG - KEY PREFIX:AUTH DEBUG - KEY PREFIX:  eyJhbGciOieyJhbGciOi
+
+AUTH DEBUG - KEY LENGTH:AUTH DEBUG - KEY LENGTH: 208
+ 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: AUTH DEBUG - URL: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX:208 eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL:AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co 
+https://ybualbxrwhcpgmtfmhnw.supabase.coAUTH DEBUG - KEY PREFIX: 
+eyJhbGciOiAUTH DEBUG - KEY PREFIX:
+ AUTH DEBUG - KEY LENGTH: eyJhbGciOi208
+
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: AUTH DEBUG - URL:https://ybualbxrwhcpgmtfmhnw.supabase.co 
+https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOiAUTH DEBUG - KEY PREFIX: eyJhbGciOi
+
+AUTH DEBUG - KEY LENGTH: AUTH DEBUG - KEY LENGTH: 208208
+
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: AUTH DEBUG - URL:208
+ https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL:AUTH DEBUG - URL:  https://ybualbxrwhcpgmtfmhnw.supabase.co
+https://ybualbxrwhcpgmtfmhnw.supabase.coAUTH DEBUG - KEY PREFIX:
+ eyJhbGciOiAUTH DEBUG - KEY PREFIX:
+ AUTH DEBUG - KEY LENGTH:eyJhbGciOi
+ 208AUTH DEBUG - KEY LENGTH:
+ 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX:AUTH DEBUG - URL:  https://ybualbxrwhcpgmtfmhnw.supabase.co
+eyJhbGciOiAUTH DEBUG - KEY PREFIX:
+ AUTH DEBUG - KEY LENGTH: eyJhbGciOi208
+
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
+AUTH DEBUG - URL: https://ybualbxrwhcpgmtfmhnw.supabase.co
+AUTH DEBUG - KEY PREFIX: eyJhbGciOi
+AUTH DEBUG - KEY LENGTH: 208
