@@ -16,7 +16,7 @@ SECRET_KEY = os.getenv(
 
 if not DEBUG and SECRET_KEY == 'django-insecure-development-key-change-before-production':
     raise ValueError('DJANGO_SECRET_KEY must be configured in production.')
-
+# ALLOWED HOSTS
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.getenv(
@@ -25,6 +25,17 @@ ALLOWED_HOSTS = [
     ).split(',')
     if host.strip()
 ]
+
+# PRODUCTION SECURITY SETTINGS
+if not DEBUG:
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 31536000
+
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+# Render HTTPS proxy configuration
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 # APPLICATIONS
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -127,6 +138,14 @@ STORAGES = {
 
 # CORS CONFIGURATION
 # CORS CONFIGURATION
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "messaging.authentication.SupabaseAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+}
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
