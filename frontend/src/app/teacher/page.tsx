@@ -186,15 +186,13 @@ export default function TeacherDashboard() {
 const [selectedAttendanceClassId, setSelectedAttendanceClassId] =
   useState<number | null>(null);
 
-const [attendanceDate, setAttendanceDate] = useState("");
-
-useEffect(() => {
+const [attendanceDate, setAttendanceDate] = useState(() => {
   const today = new Date();
   const year = today.getFullYear();
   const month = String(today.getMonth() + 1).padStart(2, "0");
   const day = String(today.getDate()).padStart(2, "0");
-  setAttendanceDate(`${year}-${month}-${day}`);
-}, []);
+  return `${year}-${month}-${day}`;
+});
 
 const [attendanceStudents, setAttendanceStudents] =
   useState<AttendanceStudent[]>([]);
@@ -208,8 +206,19 @@ const [attendanceSummary, setAttendanceSummary] =
 
 // Attendance Reports states.
 const [reportClassId, setReportClassId] = useState<number | null>(null);
-const [reportStartDate, setReportStartDate] = useState("");
-const [reportEndDate, setReportEndDate] = useState("");
+const [reportStartDate, setReportStartDate] = useState(() => {
+  const today = new Date();
+  const y = today.getFullYear();
+  const m = String(today.getMonth() + 1).padStart(2, "0");
+  return `${y}-${m}-01`;
+});
+const [reportEndDate, setReportEndDate] = useState(() => {
+  const today = new Date();
+  const y = today.getFullYear();
+  const m = String(today.getMonth() + 1).padStart(2, "0");
+  const d = String(today.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+});
 const [attendanceReport, setAttendanceReport] =
   useState<AttendanceReportResponse | null>(null);
 const [reportLoading, setReportLoading] = useState(false);
@@ -882,20 +891,7 @@ useEffect(() => {
   }, [activeNav, teacherClasses, reportClassId]);
 
   // Set the default Attendance Reports date range.
-  useEffect(() => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const day = String(today.getDate()).padStart(2, "0");
-
-    if (!reportStartDate) {
-      setReportStartDate(`${year}-${month}-01`);
-    }
-
-    if (!reportEndDate) {
-      setReportEndDate(`${year}-${month}-${day}`);
-    }
-  }, [reportStartDate, reportEndDate]);
+// (defaults initialized above)
 
   // Load attendance records for the selected class and date.
   useEffect(() => {
@@ -2830,7 +2826,7 @@ async function saveAcademicResult() {
                     </div>
 
                     <div>
-                      <label>Assignment (0?20)</label>
+                      <label>Assignment (0/20)</label>
                       <input
                         type="number"
                         min="0"
@@ -2843,7 +2839,7 @@ async function saveAcademicResult() {
                     </div>
 
                     <div>
-                      <label>Test (0?30)</label>
+                      <label>Test (0/30)</label>
                       <input
                         type="number"
                         min="0"
