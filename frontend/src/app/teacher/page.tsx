@@ -186,13 +186,7 @@ export default function TeacherDashboard() {
 const [selectedAttendanceClassId, setSelectedAttendanceClassId] =
   useState<number | null>(null);
 
-const [attendanceDate, setAttendanceDate] = useState(() => {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-});
+const [attendanceDate, setAttendanceDate] = useState("");
 
 const [attendanceStudents, setAttendanceStudents] =
   useState<AttendanceStudent[]>([]);
@@ -206,19 +200,20 @@ const [attendanceSummary, setAttendanceSummary] =
 
 // Attendance Reports states.
 const [reportClassId, setReportClassId] = useState<number | null>(null);
-const [reportStartDate, setReportStartDate] = useState(() => {
+const [reportStartDate, setReportStartDate] = useState("");
+const [reportEndDate, setReportEndDate] = useState("");
+useEffect(() => {
   const today = new Date();
-  const y = today.getFullYear();
-  const m = String(today.getMonth() + 1).padStart(2, "0");
-  return `${y}-${m}-01`;
-});
-const [reportEndDate, setReportEndDate] = useState(() => {
-  const today = new Date();
-  const y = today.getFullYear();
-  const m = String(today.getMonth() + 1).padStart(2, "0");
-  const d = String(today.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-});
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  const currentDate = `${year}-${month}-${day}`;
+
+  setAttendanceDate(currentDate);
+  setReportStartDate(`${year}-${month}-01`);
+  setReportEndDate(currentDate);
+}, []);
 const [attendanceReport, setAttendanceReport] =
   useState<AttendanceReportResponse | null>(null);
 const [reportLoading, setReportLoading] = useState(false);
