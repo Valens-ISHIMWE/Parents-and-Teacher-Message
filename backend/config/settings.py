@@ -21,7 +21,7 @@ ALLOWED_HOSTS = [
     host.strip()
     for host in os.getenv(
         'ALLOWED_HOSTS',
-        'localhost,127.0.0.1'
+        'localhost,127.0.0.1,parents-and-teacher-message.onrender.com'
     ).split(',')
     if host.strip()
 ]
@@ -150,14 +150,17 @@ CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
         'CORS_ALLOWED_ORIGINS',
-        'http://localhost:3000'
+        'http://localhost:3000,https://parents-and-teacher-message.onrender.com'
     ).split(',')
     if origin.strip()
 ]
 
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
-    for origin in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',')
+    for origin in os.getenv(
+        'CSRF_TRUSTED_ORIGINS',
+        'https://parents-and-teacher-message.onrender.com'
+    ).split(',')
     if origin.strip()
 ]
 

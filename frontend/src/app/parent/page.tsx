@@ -1733,6 +1733,13 @@ export default function Home() {
                 </p>
               </div>
 
+              <a
+                href="/conversations/new"
+                className="new-conversation-button"
+              >
+                New conversation
+              </a>
+
             </div>
 
             <div className="chat-container">
@@ -1903,7 +1910,14 @@ export default function Home() {
 
                     {loading
                       ? "Loading conversations..."
-                      : "No conversations available. Start a conversation with a teacher."}
+                      : (
+                        <div className="empty-message">
+                          No conversations available.{" "}
+                          <a href="/conversations/new" className="new-conversation-link">
+                            Start a conversation with a teacher.
+                          </a>
+                        </div>
+                      )}
 
                   </div>
 

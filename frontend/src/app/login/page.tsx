@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -169,7 +169,7 @@ export default function LoginPage() {
 
             <div className="rounded-2xl border border-white/10 bg-white/10 p-5 backdrop-blur-sm">
               <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-400/20 text-2xl">
-                💬
+                ??
               </div>
 
               <h3 className="font-bold text-white">
@@ -184,7 +184,7 @@ export default function LoginPage() {
 
             <div className="rounded-2xl border border-white/10 bg-white/10 p-5 backdrop-blur-sm">
               <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-400/20 text-2xl">
-                🎓
+                ??
               </div>
 
               <h3 className="font-bold text-white">
@@ -262,7 +262,7 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="email"
-                className="mb-2 block text-[25px] font-bold text-slate-700"
+                className="mb-2 block text-sm font-bold text-slate-700 sm:text-base"
               >
                 Email Address
               </label>
@@ -284,7 +284,7 @@ export default function LoginPage() {
               <div className="mb-2 flex items-center justify-between">
                 <label
                   htmlFor="password"
-                  className="block text-[25px] font-bold text-slate-700"
+                  className="block text-sm font-bold text-slate-700 sm:text-base"
                 >
                   Password
                 </label>
@@ -305,7 +305,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[25px] font-semibold text-emerald-700 transition hover:text-emerald-900"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-sm sm:text-base font-semibold text-emerald-700 transition hover:text-emerald-900"
                 >
                   {showPassword ? "Hide" : "Show"}
                 </button>
@@ -316,7 +316,7 @@ export default function LoginPage() {
             <div className="flex justify-end">
               <a
                 href="/reset-password"
-                className="text-[25px] font-bold text-emerald-700 transition hover:text-emerald-900 hover:underline"
+                className="text-sm sm:text-base font-bold text-emerald-700 transition hover:text-emerald-900 hover:underline"
               >
                 Forgot Password?
               </a>
@@ -326,7 +326,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-emerald-700 px-5 py-4 text-[25px] font-bold text-white shadow-lg shadow-emerald-700/20 transition duration-200 hover:-translate-y-0.5 hover:bg-emerald-800 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+              className="w-full rounded-xl bg-emerald-700 px-5 py-4 text-sm sm:text-base font-bold text-white shadow-lg shadow-emerald-700/20 transition duration-200 hover:-translate-y-0.5 hover:bg-emerald-800 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
             >
               {loading ? "Signing in..." : "Sign In to ParentConnect"}
             </button>

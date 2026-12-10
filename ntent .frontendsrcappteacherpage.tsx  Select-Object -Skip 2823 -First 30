@@ -1,0 +1,15 @@
+[35mfrontend/src/app/page.tsx[m[36m:[m[32m1370[m[36m:[m                                  "[1;31mAssignment[m",
+[35mfrontend/src/app/page.tsx[m[36m:[m[32m1371[m[36m:[m                                  "[1;31mTest[m",
+[35mfrontend/src/app/parent/page.tsx[m[36m:[m[32m1464[m[36m:[m                                  "[1;31mAssignment[m",
+[35mfrontend/src/app/parent/page.tsx[m[36m:[m[32m1465[m[36m:[m                                  "[1;31mTest[m",
+[35mfrontend/src/app/teacher/page.tsx[m[36m:[m[32m254[m[36m:[mconst [assignmentMarks, set[1;31mAssignment[mMarks] = useState("");
+[35mfrontend/src/app/teacher/page.tsx[m[36m:[m[32m255[m[36m:[mconst [testMarks, set[1;31mTest[mMarks] = useState("");
+[35mfrontend/src/app/teacher/page.tsx[m[36m:[m[32m1509[m[36m:[m      "Marks must be valid: [1;31mAssignment[m 0?20, [1;31mTest[m 0?30, Examination 0?50."
+[35mfrontend/src/app/teacher/page.tsx[m[36m:[m[32m1538[m[36m:[m    set[1;31mAssignment[mMarks("");
+[35mfrontend/src/app/teacher/page.tsx[m[36m:[m[32m1539[m[36m:[m    set[1;31mTest[mMarks("");
+[35mfrontend/src/app/teacher/page.tsx[m[36m:[m[32m2829[m[36m:[m                      <label>[1;31mAssignment[m (0?20)</label>
+[35mfrontend/src/app/teacher/page.tsx[m[36m:[m[32m2836[m[36m:[m                        onChange={(e) => set[1;31mAssignment[mMarks(e.target.value)}
+[35mfrontend/src/app/teacher/page.tsx[m[36m:[m[32m2842[m[36m:[m                      <label>[1;31mTest[m (0?30)</label>
+[35mfrontend/src/app/teacher/page.tsx[m[36m:[m[32m2849[m[36m:[m                        onChange={(e) => set[1;31mTest[mMarks(e.target.value)}
+[35mfrontend/src/app/teacher/page.tsx[m[36m:[m[32m2940[m[36m:[m                              "[1;31mAssignment[m",
+[35mfrontend/src/app/teacher/page.tsx[m[36m:[m[32m2941[m[36m:[m                              "[1;31mTest[m",

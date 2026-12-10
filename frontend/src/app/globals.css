@@ -28,6 +28,10 @@
 *::before,
 *::after { box-sizing: border-box; }
 
+html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+*:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
 * { margin: 0; padding: 0; }
 html { scroll-behavior: smooth; }
 body {
@@ -505,6 +509,36 @@ aside.sidebar .sidebar-bottom > button.logout-button svg,
 .message-composer button { min-height: 43px; padding: 11px 18px; border: 0; border-radius: 9px; color: white; background: var(--primary); font-size: 11px; font-weight: 700; white-space: nowrap; transition: background .2s ease; }
 .message-composer button:hover { background: var(--primary-dark); }
 .message-composer button:disabled { opacity: .5; cursor: not-allowed; }
+.new-conversation-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: white;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease;
+  text-decoration: none;
+}
+.new-conversation-button:hover {
+  background: var(--primary-light);
+  border-color: var(--primary);
+}
+.new-conversation-link {
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: rgba(85, 70, 215, .4);
+}
+.new-conversation-link:hover {
+  color: var(--primary-dark);
+}
 .realtime-status { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border-radius: 20px; color: var(--success); background: #f0f8f4; font-size: 10px; font-weight: 700; }
 .realtime-status.disconnected, .realtime-status.error { color: var(--danger); background: #fff0f0; }
 .realtime-status.connecting { color: #c58a28; background: #fff7e9; }

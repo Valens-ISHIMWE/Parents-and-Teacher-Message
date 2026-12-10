@@ -1,5 +1,10 @@
 from datetime import timedelta
 
+import json
+import os
+import urllib.request
+import urllib.error
+
 from django.shortcuts import get_object_or_404
 from django.db import transaction
 from django.db.models import Q
@@ -24,6 +29,11 @@ from .models import (
     AcademicResult,
     Notification,
     Announcement,
+)
+
+from .authentication import (
+    SupabaseAuthentication,
+    SupabaseTokenOnlyAuthentication,
 )
 
 from decimal import Decimal, InvalidOperation
@@ -60,6 +70,63 @@ class CurrentUserProfileView(APIView):
             'email': profile.email,
             'role': profile.role
         }, status=status.HTTP_200_OK)
+
+
+# ==========================================
+# AUTH: REGISTER DJANGO PROFILE AFTER SIGN-UP
+# ==========================================
+# A Supabase Auth sign-up creates the auth user, but a Django Profile row
+# is still required before protected endpoints can resolve the user's role.
+# This endpoint lets an authenticated Supabase user register their own
+# Profile. The role is always `parent` on self-registration: teacher
+# accounts are provisioned by an administrator (role set to `teacher`
+# through the Django admin or a secure server process) and must never be
+# self-selected through a client request.
+
+class RegisterProfileView(APIView):
+
+    authentication_classes = [SupabaseTokenOnlyAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+
+        user = request.user
+
+        supabase_uid = getattr(user, 'supabase_uid', None)
+
+        if not supabase_uid:
+            return Response(
+                {'error': 'Supabase user identity was not found.'},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+
+        if Profile.objects.filter(supabase_uid=supabase_uid).exists():
+            return Response(
+                {'error': 'Profile is already registered for this account.'},
+                status=status.HTTP_409_CONFLICT
+            )
+
+        full_name = str(getattr(user, 'full_name', '') or '').strip()
+        email = str(getattr(user, 'email', '') or '').strip()
+
+        if not full_name:
+            full_name = email or supabase_uid
+
+        profile = Profile.objects.create(
+            supabase_uid=supabase_uid,
+            full_name=full_name or 'User',
+            email=email,
+            role='parent',
+        )
+
+        return Response({
+            'id': profile.id,
+            'supabase_uid': profile.supabase_uid,
+            'full_name': profile.full_name,
+            'email': profile.email,
+            'role': profile.role,
+            'message': 'Profile registered successfully. You can now sign in.'
+        }, status=status.HTTP_201_CREATED)
 
 
 # ==========================================
@@ -691,7 +758,8 @@ class TeacherStudentsView(APIView):
                 'admission_number': student.admission_number,
                 'class_id': student.school_class_id,
                 'class_name': student.school_class.name,
-                'academic_year': student.school_class.academic_year
+                'academic_year': student.school_class.academic_year,
+                'is_active': student.is_active
             })
 
         return Response({
@@ -703,7 +771,517 @@ class TeacherStudentsView(APIView):
             'students': students_data
 
         }, status=status.HTTP_200_OK)
-    # ==========================================
+
+
+# ==========================================
+# TEACHER: CREATE STUDENT API
+# ==========================================
+
+class StudentCreateView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+
+        profile = get_user_profile(request)
+
+        if profile.role != 'teacher':
+            return Response(
+                {'error': 'Only teachers can create students.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        full_name = str(request.data.get('full_name', '')).strip()
+        admission_number = str(request.data.get('admission_number', '')).strip()
+        school_class_id = request.data.get('school_class_id')
+
+        if not full_name or not admission_number or not school_class_id:
+            return Response(
+                {
+                    'error': (
+                        'Full name, admission number and class are required.'
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            school_class = SchoolClass.objects.get(id=school_class_id)
+        except SchoolClass.DoesNotExist:
+            return Response(
+                {'error': 'Class not found.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        assigned = TeacherClass.objects.filter(
+            teacher=profile,
+            school_class=school_class
+        ).exists()
+
+        if not assigned:
+            return Response(
+                {'error': 'You are not assigned to this class.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        if Student.objects.filter(
+            admission_number=admission_number
+        ).exists():
+            return Response(
+                {
+                    'error': (
+                        'A student with this admission number already exists.'
+                    )
+                },
+                status=status.HTTP_409_CONFLICT
+            )
+
+        student = Student.objects.create(
+            full_name=full_name,
+            admission_number=admission_number,
+            school_class=school_class
+        )
+
+        return Response({
+            'id': student.id,
+            'full_name': student.full_name,
+            'admission_number': student.admission_number,
+            'school_class_id': student.school_class_id,
+            'school_class': school_class.name,
+            'academic_year': school_class.academic_year,
+            'message': 'Student created successfully.'
+        }, status=status.HTTP_201_CREATED)
+
+
+# ==========================================
+# TEACHER: CREATE PARENT API
+# ==========================================
+
+class ParentCreateView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+
+        profile = get_user_profile(request)
+
+        if profile.role != 'teacher':
+            return Response(
+                {'error': 'Only teachers can create parents.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        full_name = str(request.data.get('full_name', '')).strip()
+        email = str(request.data.get('email', '')).strip()
+
+        if not full_name or not email:
+            return Response(
+                {'error': 'Full name and email are required.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if Profile.objects.filter(email=email).exists():
+            return Response(
+                {'error': 'A profile with this email already exists.'},
+                status=status.HTTP_409_CONFLICT
+            )
+
+        supabase_url = os.getenv('SUPABASE_URL')
+        service_key = os.getenv('SUPABASE_SERVICE_KEY')
+
+        default_password = None
+
+        if supabase_url and service_key:
+            # Create Supabase Auth user with a default password.
+            default_password = (
+                'Parent' + str(__import__('uuid').uuid4().int)[:8]
+            )
+            admin_payload = json.dumps({
+                'email': email,
+                'password': default_password,
+                'user_metadata': {'full_name': full_name},
+                'email_confirm': True,
+            }).encode('utf-8')
+
+            admin_req = urllib.request.Request(
+                f"{supabase_url.rstrip('/')}/auth/v1/admin/users",
+                data=admin_payload,
+                headers={
+                    'apikey': service_key,
+                    'Authorization': f'Bearer {service_key}',
+                    'Content-Type': 'application/json',
+                },
+                method='POST',
+            )
+
+            try:
+                with urllib.request.urlopen(
+                    admin_req, timeout=10
+                ) as admin_response:
+                    admin_data = json.loads(
+                        admin_response.read().decode('utf-8')
+                    )
+                auth_user_id = admin_data.get('id')
+            except urllib.error.HTTPError as admin_error:
+                error_details = admin_error.read().decode('utf-8')
+                return Response(
+                    {
+                        'error': (
+                            'Failed to create Supabase auth account: '
+                            f'{admin_error.code} {error_details}'
+                        )
+                    },
+                    status=status.HTTP_502_BAD_GATEWAY
+                )
+            except (urllib.error.URLError, TimeoutError):
+                return Response(
+                    {
+                        'error': (
+                            'Unable to contact Supabase authentication '
+                            'service.'
+                        )
+                    },
+                    status=status.HTTP_502_BAD_GATEWAY
+                )
+        else:
+            auth_user_id = None
+
+        parent = Profile.objects.create(
+            supabase_uid=auth_user_id or str(__import__('uuid').uuid4()),
+            full_name=full_name,
+            email=email,
+            role='parent'
+        )
+
+        response_data = {
+            'id': parent.id,
+            'full_name': parent.full_name,
+            'email': parent.email,
+            'role': parent.role,
+            'message': 'Parent created successfully.',
+        }
+
+        if default_password:
+            response_data['default_password'] = default_password
+            response_data['login_email'] = email
+
+        return Response(response_data, status=status.HTTP_201_CREATED)
+
+
+# ==========================================
+# TEACHER: LIST PARENTS API
+# ==========================================
+
+class ParentListView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        profile = get_user_profile(request)
+
+        if profile.role != 'teacher':
+            return Response(
+                {'error': 'Only teachers can access the parent list.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        parents = Profile.objects.filter(
+            role='parent'
+        ).order_by('full_name')
+
+        return Response({
+            'parents': [
+                {
+                    'id': p.id,
+                    'full_name': p.full_name,
+                    'email': p.email
+                }
+                for p in parents
+            ]
+        }, status=status.HTTP_200_OK)
+
+
+# ==========================================
+# TEACHER: ASSIGN PARENT TO STUDENT API
+# ==========================================
+
+class AssignParentView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, student_id):
+
+        profile = get_user_profile(request)
+
+        if profile.role != 'teacher':
+            return Response(
+                {'error': 'Only teachers can assign parents to students.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        try:
+            student = Student.objects.select_related(
+                'school_class'
+            ).get(id=student_id)
+        except Student.DoesNotExist:
+            return Response(
+                {'error': 'Student not found.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        # Verify teacher is assigned to the student's class.
+        assigned = TeacherClass.objects.filter(
+            teacher=profile,
+            school_class=student.school_class
+        ).exists()
+
+        if not assigned:
+            return Response(
+                {
+                    'error': (
+                        'You are not assigned to this student\'s class.'
+                    )
+                },
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        parent_id = request.data.get('parent_id')
+
+        if not parent_id:
+            return Response(
+                {'error': 'parent_id is required.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            parent = Profile.objects.get(id=parent_id, role='parent')
+        except Profile.DoesNotExist:
+            return Response(
+                {'error': 'Parent not found.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        relationship, created = ParentStudent.objects.get_or_create(
+            parent=parent,
+            student=student
+        )
+
+        if created:
+            return Response({
+                'id': relationship.id,
+                'parent_id': parent.id,
+                'parent_name': parent.full_name,
+                'student_id': student.id,
+                'student_name': student.full_name,
+                'message': 'Parent assigned to student successfully.'
+            }, status=status.HTTP_201_CREATED)
+
+        return Response({
+            'id': relationship.id,
+            'parent_id': parent.id,
+            'parent_name': parent.full_name,
+            'student_id': student.id,
+            'student_name': student.full_name,
+            'message': 'Parent is already assigned to this student.'
+        }, status=status.HTTP_200_OK)
+
+
+# ==========================================
+# TEACHER: EDIT STUDENT API
+# ==========================================
+
+class EditStudentView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def put(self, request, student_id):
+
+        profile = get_user_profile(request)
+
+        if profile.role != 'teacher':
+            return Response(
+                {'error': 'Only teachers can edit students.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        try:
+            student = Student.objects.select_related(
+                'school_class'
+            ).get(id=student_id)
+        except Student.DoesNotExist:
+            return Response(
+                {'error': 'Student not found.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        assigned = TeacherClass.objects.filter(
+            teacher=profile,
+            school_class=student.school_class
+        ).exists()
+
+        if not assigned:
+            return Response(
+                {
+                    'error': (
+                        'You are not assigned to this student\'s class.'
+                    )
+                },
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        full_name = str(request.data.get('full_name', '')).strip()
+        admission_number = str(request.data.get('admission_number', '')).strip()
+
+        if full_name:
+            student.full_name = full_name
+        if admission_number:
+            student.admission_number = admission_number
+
+        parent_id = request.data.get('parent_id')
+
+        if parent_id is not None:
+            if parent_id:
+                try:
+                    parent = Profile.objects.get(id=parent_id, role='parent')
+                except Profile.DoesNotExist:
+                    return Response(
+                        {'error': 'Parent not found.'},
+                        status=status.HTTP_404_NOT_FOUND
+                    )
+                ParentStudent.objects.get_or_create(
+                    parent=parent,
+                    student=student
+                )
+            else:
+                ParentStudent.objects.filter(student=student).delete()
+
+        student.save()
+
+        return Response({
+            'id': student.id,
+            'full_name': student.full_name,
+            'admission_number': student.admission_number,
+            'school_class_id': student.school_class_id,
+            'school_class': student.school_class.name,
+            'message': 'Student updated successfully.'
+        }, status=status.HTTP_200_OK)
+
+
+# ==========================================
+# TEACHER: DELETE STUDENT API
+# ==========================================
+
+class DeleteStudentView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, student_id):
+
+        profile = get_user_profile(request)
+
+        if profile.role != 'teacher':
+            return Response(
+                {'error': 'Only teachers can delete students.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        try:
+            student = Student.objects.select_related(
+                'school_class'
+            ).get(id=student_id)
+        except Student.DoesNotExist:
+            return Response(
+                {'error': 'Student not found.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        assigned = TeacherClass.objects.filter(
+            teacher=profile,
+            school_class=student.school_class
+        ).exists()
+
+        if not assigned:
+            return Response(
+                {
+                    'error': (
+                        'You are not assigned to this student\'s class.'
+                    )
+                },
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        student.delete()
+
+        return Response({
+            'message': 'Student deleted successfully.'
+        }, status=status.HTTP_200_OK)
+
+
+# ==========================================
+# TEACHER: SUSPEND STUDENT API
+# ==========================================
+
+class SuspendStudentView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, student_id):
+
+        profile = get_user_profile(request)
+
+        if profile.role != 'teacher':
+            return Response(
+                {'error': 'Only teachers can suspend students.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        try:
+            student = Student.objects.select_related(
+                'school_class'
+            ).get(id=student_id)
+        except Student.DoesNotExist:
+            return Response(
+                {'error': 'Student not found.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        assigned = TeacherClass.objects.filter(
+            teacher=profile,
+            school_class=student.school_class
+        ).exists()
+
+        if not assigned:
+            return Response(
+                {
+                    'error': (
+                        'You are not assigned to this student\'s class.'
+                    )
+                },
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        is_active = request.data.get('is_active')
+
+        if isinstance(is_active, str):
+            is_active = is_active.lower() == 'true'
+
+        student.is_active = is_active if isinstance(is_active, bool) else not student.is_active
+        student.save()
+
+        return Response({
+            'id': student.id,
+            'full_name': student.full_name,
+            'is_active': student.is_active,
+            'message': (
+                'Student suspended successfully.'
+                if not student.is_active
+                else 'Student reactivated successfully.'
+            )
+        }, status=status.HTTP_200_OK)
+
+
+# ==========================================
 # ATTENDANCE MANAGEMENT API
 # ==========================================
 

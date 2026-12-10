@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 
 const API_BASE_URL =
-  "https://parents-and-teacher-message.onrender.com/api";
+  "http://127.0.0.1:8000/api";
 
 export async function apiRequest(
   endpoint: string,

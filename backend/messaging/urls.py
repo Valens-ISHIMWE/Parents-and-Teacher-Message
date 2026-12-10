@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     CurrentUserProfileView,
+    RegisterProfileView,
     ThreadListCreateView,
     ThreadDetailView,
     MessageListCreateView,
@@ -10,6 +11,13 @@ from .views import (
     TeacherDashboardOverviewView,
     TeacherClassesView,
     TeacherStudentsView,
+    StudentCreateView,
+    ParentCreateView,
+    ParentListView,
+    EditStudentView,
+    DeleteStudentView,
+    SuspendStudentView,
+    AssignParentView,
     TeacherAttendanceView,
     ParentStudentsView,
     ParentAttendanceView,
@@ -29,6 +37,11 @@ urlpatterns = [
         'profile/me/',
         CurrentUserProfileView.as_view(),
         name='current-user-profile'
+    ),
+    path(
+        'auth/register/',
+        RegisterProfileView.as_view(),
+        name='register-profile'
     ),
 # Teacher Academic Performance
 path(
@@ -100,6 +113,41 @@ path(
         'teacher/students/',
         TeacherStudentsView.as_view(),
         name='teacher-students'
+    ),
+    path(
+        'teacher/students/create/',
+        StudentCreateView.as_view(),
+        name='student-create'
+    ),
+    path(
+        'teacher/parents/create/',
+        ParentCreateView.as_view(),
+        name='parent-create'
+    ),
+    path(
+        'teacher/parents/',
+        ParentListView.as_view(),
+        name='parent-list'
+    ),
+    path(
+        'teacher/students/<int:student_id>/edit/',
+        EditStudentView.as_view(),
+        name='edit-student'
+    ),
+    path(
+        'teacher/students/<int:student_id>/delete/',
+        DeleteStudentView.as_view(),
+        name='delete-student'
+    ),
+    path(
+        'teacher/students/<int:student_id>/suspend/',
+        SuspendStudentView.as_view(),
+        name='suspend-student'
+    ),
+    path(
+        'teacher/students/<int:student_id>/assign-parent/',
+        AssignParentView.as_view(),
+        name='assign-parent'
     ),
     path(
         'teacher/attendance/',

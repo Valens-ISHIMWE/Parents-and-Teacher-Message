@@ -114,6 +114,7 @@ type TeacherStudent = {
   class_id: number;
   class_name: string;
   academic_year: string;
+  is_active: boolean;
 };
 
 type TeacherStudentsResponse = {
@@ -231,6 +232,33 @@ const [reportError, setReportError] = useState("");
   const [studentsError, setStudentsError] = useState("");
   const [studentSearch, setStudentSearch] = useState("");
   const [selectedStudentClass, setSelectedStudentClass] = useState("all");
+
+  // Create Student states.
+  const [creatingStudent, setCreatingStudent] = useState(false);
+  const [createStudentError, setCreateStudentError] = useState("");
+  const [createStudentSuccess, setCreateStudentSuccess] = useState("");
+  const [newStudentFullName, setNewStudentFullName] = useState("");
+  const [newStudentAdmissionNumber, setNewStudentAdmissionNumber] = useState("");
+  const [newStudentClassId, setNewStudentClassId] = useState("");
+
+  // Create Parent states.
+  const [creatingParent, setCreatingParent] = useState(false);
+  const [createParentError, setCreateParentError] = useState("");
+  const [createParentSuccess, setCreateParentSuccess] = useState("");
+  const [newParentFullName, setNewParentFullName] = useState("");
+  const [newParentEmail, setNewParentEmail] = useState("");
+
+  // Edit Student states.
+  const [editingStudent, setEditingStudent] = useState(false);
+  const [editStudentError, setEditStudentError] = useState("");
+  const [editStudentSuccess, setEditStudentSuccess] = useState("");
+  const [editStudentId, setEditStudentId] = useState<number | null>(null);
+  const [editStudentFullName, setEditStudentFullName] = useState("");
+  const [editStudentAdmissionNumber, setEditStudentAdmissionNumber] = useState("");
+  const [editStudentClassId, setEditStudentClassId] = useState("");
+  const [editSelectedParentId, setEditSelectedParentId] = useState("");
+  const [availableParents, setAvailableParents] = useState<{id: number; full_name: string; email: string}[]>([]);
+  const [allParents, setAllParents] = useState<{id: number; full_name: string; email: string}[]>([]);
 
   const sendingRef = useRef(false);
 
@@ -371,6 +399,8 @@ const [editingAnnouncementId, setEditingAnnouncementId] = useState<number | null
   const selectedThread = (Array.isArray(threads) ? threads : []).find(
     (thread) => thread.id === selectedThreadId
   );
+
+  const selectedThreadMessages = selectedThread?.messages || [];
 
   // Listen for new messages in the selected conversation.
   useEffect(() => {
@@ -656,6 +686,11 @@ const [editingAnnouncementId, setEditingAnnouncementId] = useState<number | null
         if (!active) return;
 
         setTeacherStudents(data.students || []);
+
+        // Load all parents for the parents list and edit dropdown.
+        const parentsData = await apiRequest("/teacher/parents/");
+        if (!active) return;
+        setAllParents(parentsData.parents || []);
       } catch (err) {
         if (active) {
           setStudentsError(
@@ -677,6 +712,233 @@ const [editingAnnouncementId, setEditingAnnouncementId] = useState<number | null
       active = false;
     };
   }, [activeNav]);
+
+  async function handleCreateStudent(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!newStudentFullName.trim() || !newStudentAdmissionNumber.trim() || !newStudentClassId) {
+      setCreateStudentError("Full name, admission number and class are required.");
+      return;
+    }
+
+    setCreatingStudent(true);
+    setCreateStudentError("");
+    setCreateStudentSuccess("");
+
+    try {
+      await apiRequest("/teacher/students/create/", {
+        method: "POST",
+        body: JSON.stringify({
+          full_name: newStudentFullName.trim(),
+          admission_number: newStudentAdmissionNumber.trim(),
+          school_class_id: Number(newStudentClassId),
+        }),
+      });
+
+      setCreateStudentSuccess("Student created successfully.");
+      setNewStudentFullName("");
+      setNewStudentAdmissionNumber("");
+      setNewStudentClassId("");
+
+      // Refresh the students list.
+      const data = await apiRequest("/teacher/students/") as TeacherStudentsResponse;
+      setTeacherStudents(data.students || []);
+    } catch (err) {
+      setCreateStudentError(
+        err instanceof Error
+          ? err.message
+          : "Unable to create the student. Please try again."
+      );
+    } finally {
+      setCreatingStudent(false);
+    }
+  }
+
+  async function handleCreateParent(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!newParentFullName.trim() || !newParentEmail.trim()) {
+      setCreateParentError("Full name and email are required.");
+      return;
+    }
+
+    setCreatingParent(true);
+    setCreateParentError("");
+    setCreateParentSuccess("");
+
+    try {
+      const data = await apiRequest("/teacher/parents/create/", {
+        method: "POST",
+        body: JSON.stringify({
+          full_name: newParentFullName.trim(),
+          email: newParentEmail.trim(),
+        }),
+      });
+
+      setCreateParentSuccess("Parent created successfully.");
+      setNewParentFullName("");
+      setNewParentEmail("");
+
+      if (data.default_password && data.login_email) {
+        setCreateParentSuccess(
+          `Parent created. Login email: ${data.login_email}. Default password: ${data.default_password}. Share these with the parent.`
+        );
+      }
+
+      // Refresh available parents for edit form.
+      const parentsData = await apiRequest("/teacher/parents/");
+      setAllParents(parentsData.parents || []);
+    } catch (err) {
+      setCreateParentError(
+        err instanceof Error
+          ? err.message
+          : "Unable to create the parent. Please try again."
+      );
+    } finally {
+      setCreatingParent(false);
+    }
+  }
+
+  async function handleSelectStudentForEdit(student: TeacherStudent) {
+    setEditStudentId(student.id);
+    setEditStudentFullName(student.full_name);
+    setEditStudentAdmissionNumber(student.admission_number);
+    setEditStudentClassId(student.class_id ? student.class_id.toString() : "");
+    setEditSelectedParentId("");
+    setEditStudentError("");
+    setEditStudentSuccess("");
+    setEditingStudent(true);
+
+    try {
+      const parentsData = await apiRequest("/teacher/parents/");
+      setAvailableParents(parentsData.parents || []);
+    } catch {
+      setAvailableParents([]);
+    }
+  }
+
+  async function handleEditStudent(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!editStudentId) return;
+
+    setEditStudentError("");
+    setEditStudentSuccess("");
+
+    try {
+      await apiRequest(`/teacher/students/${editStudentId}/edit/`, {
+        method: "PUT",
+        body: JSON.stringify({
+          full_name: editStudentFullName.trim(),
+          admission_number: editStudentAdmissionNumber.trim(),
+          parent_id: editSelectedParentId ? Number(editSelectedParentId) : null,
+        }),
+      });
+
+      setEditStudentSuccess("Student updated successfully.");
+      setEditingStudent(false);
+
+      // Refresh students list.
+      const data = await apiRequest("/teacher/students/") as TeacherStudentsResponse;
+      setTeacherStudents(data.students || []);
+    } catch (err) {
+      setEditStudentError(
+        err instanceof Error
+          ? err.message
+          : "Unable to update the student. Please try again."
+      );
+    }
+  }
+
+  async function handleDeleteStudent(studentId: number) {
+    if (!window.confirm("Are you sure you want to delete this student?")) return;
+
+    try {
+      await apiRequest(`/teacher/students/${studentId}/delete/`, {
+        method: "DELETE",
+      });
+
+      setTeacherStudents(teacherStudents.filter((s) => s.id !== studentId));
+    } catch (err) {
+      setEditStudentError(
+        err instanceof Error
+          ? err.message
+          : "Unable to delete the student. Please try again."
+      );
+    }
+  }
+
+  async function handleSuspendStudent(studentId: number) {
+    const student = teacherStudents.find((s) => s.id === studentId);
+    if (!student) return;
+
+    const willSuspend = student.is_active;
+    if (
+      !window.confirm(
+        `Are you sure you want to ${willSuspend ? "suspend" : "reactivate"} this student?`
+      )
+    )
+      return;
+
+    try {
+      await apiRequest(`/teacher/students/${studentId}/suspend/`, {
+        method: "POST",
+        body: JSON.stringify({ is_active: !willSuspend }),
+      });
+
+      setTeacherStudents(
+        teacherStudents.map((s) =>
+          s.id === studentId ? { ...s, is_active: !willSuspend } : s
+        )
+      );
+    } catch (err) {
+      setEditStudentError(
+        err instanceof Error
+          ? err.message
+          : `Unable to ${willSuspend ? "suspend" : "reactivate"} the student. Please try again.`
+      );
+    }
+  }
+
+  async function handleSendMessage(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!messageText.trim() || !selectedThreadId) return;
+
+    setIsSending(true);
+
+    try {
+      await apiRequest(`/threads/${selectedThreadId}/messages/`, {
+        method: "POST",
+        body: JSON.stringify({ body: messageText.trim() }),
+      });
+
+      setMessageText("");
+
+      // Refresh messages for the selected thread.
+      const data = await apiRequest(
+        `/threads/${selectedThreadId}/messages/`
+      );
+      if (Array.isArray(data)) {
+        setThreads((prev) =>
+          prev.map((t) =>
+            t.id === selectedThreadId
+              ? { ...t, messages: data, updated_at: new Date().toISOString() }
+              : t
+          )
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to send message. Please try again."
+      );
+    } finally {
+      setIsSending(false);
+    }
+  }
+
 // Load data for Academic Performance.
 useEffect(() => {
 
@@ -1345,18 +1607,15 @@ function cancelAnnouncementEdit() {
 
 // Handle dashboard navigation.
 function handleNavigation(label: string) {
-  setActiveNav(label);
   setNavNotice("");
+
+  setActiveNav(label);
 
   if (
     label === "Dashboard" ||
     label === "My Classes" ||
     label === "My Students" ||
-    label === "Attendance" ||
-    label === "Attendance Reports" ||
-    label === "Academic Performance" ||
-    label === "Announcements" ||
-    label === "Settings"
+    label === "Create Parent"
   ) {
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
@@ -1375,12 +1634,8 @@ function handleNavigation(label: string) {
     { label: "Dashboard", icon: "▦" },
     { label: "My Classes", icon: "▤" },
     { label: "My Students", icon: "♧" },
+    { label: "Create Parent", icon: "✚" },
     { label: "Parent Messages", icon: "✉" },
-    { label: "Attendance", icon: "✓" },
-    { label: "Attendance Reports", icon: "R" },
-    { label: "Academic Performance", icon: "▥" },
-    { label: "Announcements", icon: "▣" },
-    { label: "Settings", icon: "⚙" },
   ];
 
   const teacherInitials = profile?.full_name
@@ -1635,664 +1890,285 @@ async function saveAcademicResult() {
             </div>
           </div>
         </header>
+        {activeNav === "Dashboard" ? (
+          <section className="dashboard-grid" style={{ marginTop: "25px" }}>
+            <section>
+              <div className="card-heading">
+                <div>
+                  <h3>Dashboard Overview</h3>
+                  <p>A summary of your teaching and communication activities.</p>
+                </div>
+              </div>
+              <div
+                className="stats-grid"
+                style={{
+                  gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+                  marginTop: "22px",
+                }}
+              >
+                {statistics.map((stat) => (
+                  <div className="stat-card" key={stat.label}>
+                    <div className={`stat-icon ${stat.color}`}>
+                      {stat.icon}
+                    </div>
+                    <div className="stat-info">
+                      <h3>{loading && !overview ? "..." : stat.value}</h3>
+                      <p>{stat.label}</p>
+                      <small>{stat.description}</small>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
 
-        {activeNav === "Settings" ? (
-<section className="content-card" style={{ marginTop: "25px", padding: "28px" }}>
-  <div className="card-heading">
-    <div>
-      <h2>Teacher Account Settings</h2>
-      <p>Manage your profile and account security.</p>
-    </div>
-  </div>
+            <section className="dashboard-grid" style={{ marginTop: "25px" }}>
+              <div className="content-card">
+                <div className="card-heading">
+                  <div>
+                    <h3>Teacher Profile</h3>
+                    <p>Your account information</p>
+                  </div>
+                  <span className="child-status">Active Account</span>
+                </div>
+                <div className="topbar-user" style={{ marginBottom: "20px" }}>
+                  <div
+                    className="avatar"
+                    style={{
+                      width: "55px",
+                      height: "55px",
+                      fontSize: "18px",
+                    }}
+                  >
+                    {teacherInitials}
+                  </div>
+                  <div>
+                    <h4 style={{ fontSize: "15px" }}>
+                      {profile?.full_name || "Loading teacher..."}
+                    </h4>
+                    <p>Teacher</p>
+                  </div>
+                </div>
+                <div className="contact-info">
+                  <p>
+                    <strong>Email address</strong>
+                  </p>
+                  <p>{profile?.email || "Loading..."}</p>
+                  <p style={{ marginTop: "13px" }}>
+                    <strong>Account type</strong>
+                  </p>
+                  <p>Teacher</p>
+                </div>
+              </div>
 
-  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "20px", marginTop: "25px" }}>
-    <div style={{ padding: "22px", border: "1px solid #e5e7eb", borderRadius: "12px" }}>
-      <h3>Profile Information</h3>
-      <p><strong>Full Name:</strong> {profile?.full_name || "Not available"}</p>
-      <p><strong>Email:</strong> {profile?.email || "Not available"}</p>
-      <p><strong>Account Type:</strong> Teacher</p>
-    </div>
-
-    <div style={{ padding: "22px", border: "1px solid #e5e7eb", borderRadius: "12px" }}>
-      <h3>Account Security</h3>
-      <p>Your account is protected by Supabase authentication.</p>
-      <p>Use a strong password to protect your account.</p>
-    </div>
-  </div>
-
-  <div style={{ marginTop: "25px", padding: "22px", border: "1px solid #e5e7eb", borderRadius: "12px" }}>
-    <h3>Change Password</h3>
-    <p>Enter a new password for your account.</p>
-
-    <form onSubmit={async (event) => {
-      event.preventDefault();
-      const form = event.currentTarget;
-      const data = new FormData(form);
-      const password = String(data.get("newPassword") || "");
-      const confirmation = String(data.get("confirmPassword") || "");
-
-      if (password.length < 8) {
-        alert("Password must contain at least 8 characters.");
-        return;
-      }
-
-      if (password !== confirmation) {
-        alert("Passwords do not match.");
-        return;
-      }
-
-      const { error } = await supabase.auth.updateUser({ password });
-
-      if (error) {
-        alert("Unable to update password: " + error.message);
-        return;
-      }
-
-      alert("Your password has been updated successfully.");
-      form.reset();
-    }} style={{ display: "grid", gap: "15px", maxWidth: "500px", marginTop: "18px" }}>
-
-      <input name="newPassword" type="password" required minLength={8}
-        placeholder="Enter new password"
-        style={{ padding: "13px", border: "1px solid #d1d5db", borderRadius: "8px" }} />
-
-      <input name="confirmPassword" type="password" required minLength={8}
-        placeholder="Confirm new password"
-        style={{ padding: "13px", border: "1px solid #d1d5db", borderRadius: "8px" }} />
-
-      <button type="submit"
-        style={{ padding: "13px 20px", background: "#047857", color: "white", border: "none", borderRadius: "8px", fontWeight: "bold", cursor: "pointer" }}>
-        Update Password
-      </button>
-    </form>
-  </div>
-</section>
-) : activeNav === "My Classes" ? (
+              <div className="content-card">
+                <div className="card-heading">
+                  <div>
+                    <h3>Quick Actions</h3>
+                    <p>Access your main activities</p>
+                  </div>
+                </div>
+                <div className="quick-actions">
+                  <button
+                    type="button"
+                    onClick={() => handleNavigation("Parent Messages")}
+                  >
+                    <span className="quick-action-icon purple-bg">✉</span>
+                    <span>
+                      <strong>Parent Messages</strong>
+                      <small>Communicate with parents</small>
+                    </span>
+                    <span></span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleNavigation("My Classes")}
+                  >
+                    <span className="quick-action-icon blue-bg">▦</span>
+                    <span>
+                      <strong>My Classes</strong>
+                      <small>View assigned classes</small>
+                    </span>
+                    <span></span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleNavigation("My Students")}
+                  >
+                    <span className="quick-action-icon green-bg">♧</span>
+                    <span>
+                      <strong>My Students</strong>
+                      <small>View and create students</small>
+                    </span>
+                    <span></span>
+                  </button>
+                </div>
+              </div>
+            </section>
+          </section>
+        ) : activeNav === "My Classes" ? (
           <section className="content-card" style={{ marginTop: "25px" }}>
-            <div
-              className="card-heading"
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: "15px",
-                flexWrap: "wrap",
-              }}
-            >
+            <div className="card-heading">
               <div>
                 <h3>My Assigned Classes</h3>
                 <p>View your classes and the students assigned to each class.</p>
               </div>
             </div>
-
-            {classesLoading ? (
-              <div className="empty-state">
-                <h3>Loading your classes...</h3>
-                <p>Please wait while we retrieve your assigned classes.</p>
-              </div>
-            ) : classesError ? (
-              <div className="error-message" role="alert">
-                Unable to load your classes: {classesError}
-              </div>
-            ) : teacherClasses.length === 0 ? (
+            {studentClassOptions.length === 0 ? (
               <div className="empty-state">
                 <h3>No classes assigned</h3>
-                <p>
-                  No classes are currently assigned to your teacher account.
-                  Please contact your school administrator.
-                </p>
+                <p>No classes are currently assigned to you.</p>
               </div>
             ) : (
-              <>
-                <div
+              <div style={{ overflowX: "auto" }}>
+                <table
                   style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                    gap: "16px",
-                    margin: "20px 0",
+                    width: "100%",
+                    borderCollapse: "collapse",
+                    textAlign: "left",
+                    minWidth: "650px",
                   }}
                 >
-                  <div className="stat-card">
-                    <h3>{teacherClasses.length}</h3>
-                    <p>Assigned Classes</p>
-                  </div>
-
-                  <div className="stat-card">
-                    <h3>
-                      {teacherClasses.reduce(
-                        (total, item) => total + item.student_count,
-                        0
-                      )}
-                    </h3>
-                    <p>Total Students</p>
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-                    gap: "18px",
-                  }}
-                >
-                  {teacherClasses.map((schoolClass) => (
-                    <div
-                      key={schoolClass.id}
-                      className="content-card"
-                      style={{
-                        border: "1px solid #e5e7eb",
-                        padding: "20px",
-                      }}
-                    >
-                      <h3>{schoolClass.name}</h3>
-
-                      <p style={{ marginTop: "10px" }}>
-                        <strong>Academic Year:</strong>{" "}
-                        {schoolClass.academic_year}
-                      </p>
-
-                      <p style={{ marginTop: "8px" }}>
-                        <strong>Students:</strong> {schoolClass.student_count}
-                      </p>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedClassId(
-                            selectedClassId === schoolClass.id
-                              ? null
-                              : schoolClass.id
-                          )
-                        }
-                        style={{ marginTop: "15px" }}
+                  <thead>
+                    <tr style={{ background: "#f8fafc" }}>
+                      <th
+                        style={{
+                          padding: "14px",
+                          borderBottom: "1px solid #e5e7eb",
+                        }}
                       >
-                        {selectedClassId === schoolClass.id
-                          ? "Hide Students"
-                          : "View Students"}
-                      </button>
-
-                      {selectedClassId === schoolClass.id && (
-                        <div style={{ marginTop: "20px" }}>
-                          <h4>Students in {schoolClass.name}</h4>
-
-                          {schoolClass.students.length === 0 ? (
-                            <p style={{ marginTop: "12px" }}>
-                              No students are currently registered in this class.
-                            </p>
-                          ) : (
-                            <div
-                              style={{
-                                overflowX: "auto",
-                                marginTop: "12px",
-                              }}
-                            >
-                              <table
-                                style={{
-                                  width: "100%",
-                                  borderCollapse: "collapse",
-                                  textAlign: "left",
-                                }}
-                              >
-                                <thead>
-                                  <tr>
-                                    <th style={{ padding: "10px", borderBottom: "1px solid #e5e7eb" }}>
-                                      Student Name
-                                    </th>
-                                    <th style={{ padding: "10px", borderBottom: "1px solid #e5e7eb" }}>
-                                      Admission Number
-                                    </th>
-                                  </tr>
-                                </thead>
-
-                                <tbody>
-                                  {schoolClass.students.map((student) => (
-                                    <tr key={student.id}>
-                                      <td style={{ padding: "10px", borderBottom: "1px solid #e5e7eb" }}>
-                                        {student.full_name}
-                                      </td>
-                                      <td style={{ padding: "10px", borderBottom: "1px solid #e5e7eb" }}>
-                                        {student.admission_number}
-                                      </td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                      </>
+                        Class
+                      </th>
+                      <th
+                        style={{
+                          padding: "14px",
+                          borderBottom: "1px solid #e5e7eb",
+                        }}
+                      >
+                        Academic Year
+                      </th>
+                      <th
+                        style={{
+                          padding: "14px",
+                          borderBottom: "1px solid #e5e7eb",
+                        }}
+                      >
+                        Students
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {studentClassOptions.map((schoolClass) => {
+                      const classStudents = teacherStudents.filter(
+                        (s) => s.class_id === schoolClass.id
+                      );
+                      const academicYear =
+                        classStudents.length > 0
+                          ? classStudents[0].academic_year
+                          : "";
+                      return (
+                        <tr
+                          key={schoolClass.id}
+                          style={{ borderBottom: "1px solid #e5e7eb" }}
+                        >
+                          <td
+                            style={{
+                              padding: "14px",
+                              fontWeight: 600,
+                            }}
+                          >
+                            {schoolClass.name}
+                          </td>
+                          <td style={{ padding: "14px" }}>
+                            {academicYear}
+                          </td>
+                          <td style={{ padding: "14px" }}>
+                            {classStudents.length}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
-        ) : activeNav === "Attendance Reports" ? (
-          <section
-            className="content-card"
-            style={{ marginTop: "25px", padding: "25px" }}
-          >
-            <div className="card-heading">
-              <div>
-                <h2>Attendance Reports</h2>
-                <p style={{ marginTop: "8px", color: "#64748b" }}>
-                  Generate and review attendance reports for your assigned classes.
-                </p>
-              </div>
-            </div>
-
-            {/* Report filters */}
+        ) : activeNav === "My Students" ? (
+          <section className="content-card" style={{ marginTop: "25px" }}>
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                gap: "18px",
-                marginTop: "25px",
-                padding: "20px",
-                background: "#f8fafc",
-                borderRadius: "10px",
+                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                gap: "16px",
+                margin: "20px 0",
               }}
             >
-              <div>
-                <label
-                  htmlFor="report-class"
-                  style={{ display: "block", fontWeight: 600, marginBottom: "8px" }}
-                >
-                  Select Class
-                </label>
-                <select
-                  id="report-class"
-                  value={reportClassId ?? ""}
-                  onChange={(event) => {
-                    setReportClassId(
-                      event.target.value ? Number(event.target.value) : null
-                    );
-                    setAttendanceReport(null);
-                    setReportError("");
-                  }}
-                  style={{
-                    width: "100%",
-                    padding: "11px",
-                    border: "1px solid #cbd5e1",
-                    borderRadius: "7px",
-                  }}
-                >
-                  <option value="">Select a class</option>
-                  {teacherClasses.map((schoolClass) => (
-                    <option key={schoolClass.id} value={schoolClass.id}>
-                      {schoolClass.name}
-                    </option>
-                  ))}
-                </select>
+              <div className="stat-card">
+                <h3>{teacherStudents.length}</h3>
+                <p>Total Students</p>
               </div>
-
-              <div>
-                <label
-                  htmlFor="report-start-date"
-                  style={{ display: "block", fontWeight: 600, marginBottom: "8px" }}
-                >
-                  Start Date
-                </label>
-                <input
-                  id="report-start-date"
-                  type="date"
-                  value={reportStartDate}
-                  onChange={(event) => {
-                    setReportStartDate(event.target.value);
-                    setAttendanceReport(null);
-                  }}
-                  style={{
-                    width: "100%",
-                    padding: "10px",
-                    border: "1px solid #cbd5e1",
-                    borderRadius: "7px",
-                  }}
-                />
+              <div className="stat-card">
+                <h3>{studentClassOptions.length}</h3>
+                <p>Assigned Classes</p>
               </div>
-
-              <div>
-                <label
-                  htmlFor="report-end-date"
-                  style={{ display: "block", fontWeight: 600, marginBottom: "8px" }}
-                >
-                  End Date
-                </label>
-                <input
-                  id="report-end-date"
-                  type="date"
-                  value={reportEndDate}
-                  onChange={(event) => {
-                    setReportEndDate(event.target.value);
-                    setAttendanceReport(null);
-                  }}
-                  style={{
-                    width: "100%",
-                    padding: "10px",
-                    border: "1px solid #cbd5e1",
-                    borderRadius: "7px",
-                  }}
-                />
-              </div>
-
-              <div style={{ display: "flex", alignItems: "end" }}>
-                <button
-                  type="button"
-                  onClick={generateAttendanceReport}
-                  disabled={reportLoading}
-                  style={{
-                    width: "100%",
-                    padding: "12px 18px",
-                    background: "#2563eb",
-                    color: "#ffffff",
-                    border: "none",
-                    borderRadius: "7px",
-                    cursor: reportLoading ? "not-allowed" : "pointer",
-                    fontWeight: 600,
-                  }}
-                >
-                  {reportLoading ? "Generating..." : "Generate Report"}
-                </button>
+              <div className="stat-card">
+                <h3>{filteredStudents.length}</h3>
+                <p>Displayed Students</p>
               </div>
             </div>
 
-            {reportError && (
-              <p
-                style={{
-                  marginTop: "18px",
-                  padding: "12px",
-                  color: "#b91c1c",
-                  background: "#fef2f2",
-                  borderRadius: "7px",
-                }}
-              >
-                {reportError}
-              </p>
-            )}
-
-            {teacherClasses.length === 0 && !reportError && (
-              <p style={{ marginTop: "18px", color: "#64748b" }}>
-                Loading your assigned classes...
-              </p>
-            )}
-
-            {/* Report summary */}
-            {attendanceReport && (
-              <div style={{ marginTop: "30px" }}>
-                <div
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: "12px",
-                    marginTop: "20px",
-                    marginBottom: "20px",
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={printAttendanceReport}
-                    style={{
-                      padding: "11px 18px",
-                      background: "#2563eb",
-                      color: "#ffffff",
-                      border: "none",
-                      borderRadius: "7px",
-                      cursor: "pointer",
-                      fontWeight: 600,
-                    }}
-                  >
-                    Download PDF
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={exportAttendanceCSV}
-                    style={{
-                      padding: "11px 18px",
-                      background: "#15803d",
-                      color: "#ffffff",
-                      border: "none",
-                      borderRadius: "7px",
-                      cursor: "pointer",
-                      fontWeight: 600,
-                    }}
-                  >
-                    Export to Excel
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={printAttendanceReport}
-                    style={{
-                      padding: "11px 18px",
-                      background: "#475569",
-                      color: "#ffffff",
-                      border: "none",
-                      borderRadius: "7px",
-                      cursor: "pointer",
-                      fontWeight: 600,
-                    }}
-                  >
-                    Print Report
-                  </button>
-                </div>
-
-                <h3>{attendanceReport.class_name} - Attendance Summary</h3>
-
-                <p style={{ marginTop: "8px", color: "#64748b" }}>
-                  Academic Year: {attendanceReport.academic_year}
-                  {" | "}
-                  Period: {attendanceReport.start_date} to {attendanceReport.end_date}
-                </p>
-
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-                    gap: "15px",
-                    marginTop: "20px",
-                  }}
-                >
-                  {[
-                    {
-                      label: "Total Students",
-                      value: attendanceReport.total_students,
-                    },
-                    {
-                      label: "Attendance Records",
-                      value: attendanceReport.total_records,
-                    },
-                    {
-                      label: "Attendance Days",
-                      value: attendanceReport.total_attendance_days,
-                    },
-                    {
-                      label: "Attendance Rate",
-                      value: `${attendanceReport.attendance_percentage}%`,
-                    },
-                    {
-                      label: "Present",
-                      value: attendanceReport.present_count,
-                    },
-                    {
-                      label: "Absent",
-                      value: attendanceReport.absent_count,
-                    },
-                    {
-                      label: "Late",
-                      value: attendanceReport.late_count,
-                    },
-                  ].map((item) => (
-                    <div
-                      key={item.label}
-                      style={{
-                        padding: "18px",
-                        background: "#f8fafc",
-                        border: "1px solid #e2e8f0",
-                        borderRadius: "9px",
-                      }}
-                    >
-                      <p style={{ color: "#64748b", fontSize: "13px" }}>
-                        {item.label}
-                      </p>
-                      <h2 style={{ marginTop: "8px" }}>{item.value}</h2>
-                    </div>
-                  ))}
-                </div>
-
-                <h3 style={{ marginTop: "30px", marginBottom: "15px" }}>
-                  Detailed Attendance Records
-                </h3>
-
-                {attendanceReport.records.length === 0 ? (
-                  <p style={{ color: "#64748b", padding: "15px 0" }}>
-                    No attendance records were found for the selected period.
-                  </p>
-                ) : (
-                  <div style={{ overflowX: "auto" }}>
-                    <table
-                      style={{
-                        width: "100%",
-                        borderCollapse: "collapse",
-                        minWidth: "700px",
-                      }}
-                    >
-                      <thead>
-                        <tr style={{ background: "#f1f5f9", textAlign: "left" }}>
-                          {[
-                            "Date",
-                            "Student",
-                            "Admission Number",
-                            "Status",
-                            "Marked By",
-                          ].map((heading) => (
-                            <th
-                              key={heading}
-                              style={{
-                                padding: "13px",
-                                borderBottom: "1px solid #e2e8f0",
-                              }}
-                            >
-                              {heading}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {attendanceReport.records.map((record) => (
-                          <tr key={record.id}>
-                            <td style={{ padding: "13px", borderBottom: "1px solid #e2e8f0" }}>
-                              {record.attendance_date}
-                            </td>
-                            <td style={{ padding: "13px", borderBottom: "1px solid #e2e8f0" }}>
-                              {record.student_name}
-                            </td>
-                            <td style={{ padding: "13px", borderBottom: "1px solid #e2e8f0" }}>
-                              {record.admission_number}
-                            </td>
-                            <td style={{ padding: "13px", borderBottom: "1px solid #e2e8f0" }}>
-                              <span
-                                style={{
-                                  display: "inline-block",
-                                  padding: "5px 10px",
-                                  borderRadius: "20px",
-                                  fontSize: "12px",
-                                  fontWeight: 600,
-                                  background:
-                                    record.status === "present"
-                                      ? "#dcfce7"
-                                      : record.status === "absent"
-                                      ? "#fee2e2"
-                                      : "#fef3c7",
-                                  color:
-                                    record.status === "present"
-                                      ? "#166534"
-                                      : record.status === "absent"
-                                      ? "#991b1b"
-                                      : "#92400e",
-                                }}
-                              >
-                                {record.status.toUpperCase()}
-                              </span>
-                            </td>
-                            <td style={{ padding: "13px", borderBottom: "1px solid #e2e8f0" }}>
-                              {record.marked_by}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {!attendanceReport && !reportLoading && !reportError && (
-              <p style={{ marginTop: "25px", color: "#64748b" }}>
-                Select a class and date range, then click Generate Report to view
-                attendance statistics and detailed records.
-              </p>
-            )}
-          </section>
-        ) : activeNav === "Attendance" ? (
-          <section
-            className="content-card"
-            style={{ marginTop: "25px" }}
-          >
-            <div
-              className="card-heading"
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: "15px",
-                flexWrap: "wrap",
-              }}
-            >
-              <div>
-                <h3>Attendance Management</h3>
-                <p>
-                  Record and manage daily attendance for students
-                  in your assigned classes.
-                </p>
-              </div>
-
-              <span className="child-status">
-                Daily Attendance
-              </span>
-            </div>
-
-            {/* CLASS AND DATE SELECTION */}
             <div
               style={{
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                gap: "18px",
-                margin: "25px 0",
+                gap: "15px",
+                marginBottom: "22px",
               }}
             >
               <div>
                 <label
-                  htmlFor="attendance-class"
+                  htmlFor="student-search"
                   style={{
                     display: "block",
                     fontWeight: 600,
                     marginBottom: "8px",
                   }}
                 >
-                  Select Class
+                  Search Students
                 </label>
-
-                <select
-                  id="attendance-class"
-                  value={selectedAttendanceClassId ?? ""}
+                <input
+                  id="student-search"
+                  type="search"
+                  placeholder="Search by name or admission number..."
+                  value={studentSearch}
                   onChange={(event) =>
-                    setSelectedAttendanceClassId(
-                      event.target.value
-                        ? Number(event.target.value)
-                        : null
-                    )
+                    setStudentSearch(event.target.value)
                   }
-                  disabled={classesLoading}
+                  style={{
+                    width: "100%",
+                    padding: "12px",
+                    border: "1px solid #d1d5db",
+                    borderRadius: "8px",
+                    fontSize: "14px",
+                  }}
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="student-class-filter"
+                  style={{
+                    display: "block",
+                    fontWeight: 600,
+                    marginBottom: "8px",
+                  }}
+                >
+                  Filter by Class
+                </label>
+                <select
+                  id="student-class-filter"
+                  value={selectedStudentClass}
+                  onChange={(event) =>
+                    setSelectedStudentClass(event.target.value)
+                  }
                   style={{
                     width: "100%",
                     padding: "12px",
@@ -2302,188 +2178,851 @@ async function saveAcademicResult() {
                     fontSize: "14px",
                   }}
                 >
-                  <option value="">
-                    Select your assigned class
-                  </option>
-
-                  {teacherClasses.map((schoolClass) => (
-                    <option
-                      key={schoolClass.id}
-                      value={schoolClass.id}
-                    >
+                  <option value="all">All Assigned Classes</option>
+                  {studentClassOptions.map((schoolClass) => (
+                    <option key={schoolClass.id} value={schoolClass.id.toString()}>
                       {schoolClass.name}
                     </option>
                   ))}
                 </select>
               </div>
-
-              <div>
-                <label
-                  htmlFor="attendance-date"
-                  style={{
-                    display: "block",
-                    fontWeight: 600,
-                    marginBottom: "8px",
-                  }}
-                >
-                  Attendance Date
-                </label>
-
-                <input
-                  id="attendance-date"
-                  type="date"
-                  value={attendanceDate}
-                  onChange={(event) =>
-                    setAttendanceDate(event.target.value)
-                  }
-                  style={{
-                    width: "100%",
-                    padding: "12px",
-                    border: "1px solid #d1d5db",
-                    borderRadius: "8px",
-                    fontSize: "14px",
-                  }}
-                />
-              </div>
             </div>
 
-            {/* LOADING AND ERROR MESSAGES */}
-            {classesLoading && (
+            {teacherStudents.length === 0 ? (
               <div className="empty-state">
-                <h3>Loading assigned classes...</h3>
-                <p>Please wait while we retrieve your classes.</p>
+                <h3>No students assigned</h3>
+                <p>
+                  No students are currently registered in your assigned classes.
+                  Use &quot;Create Student&quot; below to add a new student to one of your
+                  classes.
+                </p>
+              </div>
+            ) : filteredStudents.length === 0 ? (
+              <div className="empty-state">
+                <h3>No matching students found</h3>
+                <p>Try another student name, admission number, or class.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStudentSearch("");
+                    setSelectedStudentClass("all");
+                  }}
+                  style={{ marginTop: "12px" }}
+                >
+                  Clear Filters
+                </button>
+              </div>
+            ) : (
+              <div style={{ overflowX: "auto" }}>
+                <table
+                  style={{
+                    width: "100%",
+                    borderCollapse: "collapse",
+                    textAlign: "left",
+                    minWidth: "650px",
+                  }}
+                >
+                  <thead>
+                    <tr style={{ background: "#f8fafc" }}>
+                      <th
+                        style={{
+                          padding: "14px",
+                          borderBottom: "1px solid #e5e7eb",
+                        }}
+                      >
+                        No.
+                      </th>
+                      <th
+                        style={{
+                          padding: "14px",
+                          borderBottom: "1px solid #e5e7eb",
+                        }}
+                      >
+                        Student Name
+                      </th>
+                      <th
+                        style={{
+                          padding: "14px",
+                          borderBottom: "1px solid #e5e7eb",
+                        }}
+                      >
+                        Admission Number
+                      </th>
+                      <th
+                        style={{
+                          padding: "14px",
+                          borderBottom: "1px solid #e5e7eb",
+                        }}
+                      >
+                        Class
+                      </th>
+                      <th
+                        style={{
+                          padding: "14px",
+                          borderBottom: "1px solid #e5e7eb",
+                        }}
+                      >
+                        Academic Year
+                      </th>
+                      <th
+                        style={{
+                          padding: "14px",
+                          borderBottom: "1px solid #e5e7eb",
+                        }}
+                      >
+                        Status
+                      </th>
+                      <th
+                        style={{
+                          padding: "14px",
+                          borderBottom: "1px solid #e5e7eb",
+                        }}
+                      >
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredStudents.map((student, index) => (
+                      <tr key={student.id}>
+                        <td
+                          style={{
+                            padding: "14px",
+                            borderBottom: "1px solid #e5e7eb",
+                          }}
+                        >
+                          {index + 1}
+                        </td>
+                        <td
+                          style={{
+                            padding: "14px",
+                            borderBottom: "1px solid #e5e7eb",
+                            fontWeight: 600,
+                          }}
+                        >
+                          {student.full_name}
+                        </td>
+                        <td
+                          style={{
+                            padding: "14px",
+                            borderBottom: "1px solid #e5e7eb",
+                          }}
+                        >
+                          {student.admission_number}
+                        </td>
+                        <td
+                          style={{
+                            padding: "14px",
+                            borderBottom: "1px solid #e5e7eb",
+                          }}
+                        >
+                          {student.class_name}
+                        </td>
+                        <td
+                          style={{
+                            padding: "14px",
+                            borderBottom: "1px solid #e5e7eb",
+                          }}
+                        >
+                          {student.academic_year}
+                        </td>
+                        <td
+                          style={{
+                            padding: "14px",
+                            borderBottom: "1px solid #e5e7eb",
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: "12px",
+                              fontWeight: 600,
+                              color: student.is_active
+                                ? "#166534"
+                                : "#dc2626",
+                              textTransform: "capitalize",
+                            }}
+                          >
+                            {student.is_active ? "Active" : "Suspended"}
+                          </span>
+                        </td>
+                        <td
+                          style={{
+                            padding: "14px",
+                            borderBottom: "1px solid #e5e7eb",
+                          }}
+                        >
+                          <div style={{ display: "flex", gap: "6px" }}>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleSelectStudentForEdit(student)
+                              }
+                              style={{
+                                padding: "6px 10px",
+                                background: "#e2e8f0",
+                                border: "none",
+                                borderRadius: "6px",
+                                fontSize: "12px",
+                                fontWeight: 600,
+                                color: "#1e40af",
+                                cursor: "pointer",
+                              }}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteStudent(student.id)}
+                              style={{
+                                padding: "6px 10px",
+                                background: "#fef2f2",
+                                border: "none",
+                                borderRadius: "6px",
+                                fontSize: "12px",
+                                fontWeight: 600,
+                                color: "#dc2626",
+                                cursor: "pointer",
+                              }}
+                            >
+                              Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSuspendStudent(student.id)}
+                              style={{
+                                padding: "6px 10px",
+                                background: student.is_active
+                                  ? "#fef3c7"
+                                  : "#d1d5db",
+                                border: "none",
+                                borderRadius: "6px",
+                                fontSize: "12px",
+                                fontWeight: 600,
+                                color: student.is_active
+                                  ? "#d97706"
+                                  : "#9ca3af",
+                                cursor: student.is_active
+                                  ? "pointer"
+                                  : "not-allowed",
+                                opacity: student.is_active ? 1 : 0.5,
+                              }}
+                            >
+                              {student.is_active ? "Suspend" : "Unsuspend"}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
+            <p
+              style={{
+                marginTop: "18px",
+                color: "#64748b",
+                fontSize: "13px",
+              }}
+            >
+              Showing {filteredStudents.length} of {teacherStudents.length} students.
+            </p>
 
-            {classesError && (
-              <div className="error-message" role="alert">
-                {classesError}
-              </div>
-            )}
-
-            {attendanceError && (
-              <div className="error-message" role="alert">
-                {attendanceError}
-              </div>
-            )}
-
-            {attendanceSuccess && (
-              <div className="success-message" role="status">
-                {attendanceSuccess}
-              </div>
-            )}
-
-            {!classesLoading &&
-              !classesError &&
-              teacherClasses.length === 0 && (
-                <div className="empty-state">
-                  <h3>No assigned classes</h3>
-                  <p>
-                    You do not currently have any assigned classes.
-                    Please contact your school administrator.
-                  </p>
+            {/* Create New Student form */}
+            <div
+              style={{
+                margin: "20px 0",
+                padding: "20px",
+                background: "#f8fafc",
+                borderRadius: "10px",
+                border: "1px solid #e2e8f0",
+              }}
+            >
+              <h3
+                style={{
+                  marginBottom: "16px",
+                  fontSize: "18px",
+                  fontWeight: 600,
+                  color: "#0f172a",
+                }}
+              >
+                Create New Student
+              </h3>
+              {createStudentError && (
+                <div
+                  role="alert"
+                  style={{
+                    padding: "12px",
+                    marginBottom: "16px",
+                    background: "#fef2f2",
+                    border: "1px solid #fecaca",
+                    borderRadius: "8px",
+                    color: "#991b1b",
+                    fontSize: "14px",
+                  }}
+                >
+                  {createStudentError}
                 </div>
               )}
-
-            {/* ATTENDANCE SUMMARY */}
-            {selectedAttendanceClassId &&
-              !attendanceLoading &&
-              attendanceSummary && (
-                <>
-                  <div
+              {createStudentSuccess && (
+                <div
+                  role="status"
+                  style={{
+                    padding: "12px",
+                    marginBottom: "16px",
+                    background: "#f0fdf4",
+                    border: "1px solid #bbf7d0",
+                    borderRadius: "8px",
+                    color: "#166534",
+                    fontSize: "14px",
+                  }}
+                >
+                  {createStudentSuccess}
+                </div>
+              )}
+              <form
+                onSubmit={handleCreateStudent}
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                  gap: "16px",
+                }}
+              >
+                <div>
+                  <label
+                    htmlFor="new-student-full-name"
                     style={{
-                      display: "grid",
-                      gridTemplateColumns:
-                        "repeat(auto-fit, minmax(140px, 1fr))",
-                      gap: "15px",
-                      margin: "20px 0",
+                      display: "block",
+                      fontWeight: 600,
+                      marginBottom: "8px",
+                      fontSize: "14px",
+                      color: "#374151",
                     }}
                   >
-                    <div className="stat-card">
-                      <h3>
-                        {attendanceSummary.total_students}
-                      </h3>
-                      <p>Total Students</p>
-                    </div>
+                    Full Name <span style={{ color: "#dc2626" }}>*</span>
+                  </label>
+                  <input
+                    id="new-student-full-name"
+                    type="text"
+                    value={newStudentFullName}
+                    onChange={(event) =>
+                      setNewStudentFullName(event.target.value)
+                    }
+                    placeholder="Enter student's full name"
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "12px",
+                      border: "1px solid #d1d5db",
+                      borderRadius: "8px",
+                      fontSize: "14px",
+                      background: "#fff",
+                    }}
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="new-student-admission-number"
+                    style={{
+                      display: "block",
+                      fontWeight: 600,
+                      marginBottom: "8px",
+                      fontSize: "14px",
+                      color: "#374151",
+                    }}
+                  >
+                    Admission Number <span style={{ color: "#dc2626" }}>*</span>
+                  </label>
+                  <input
+                    id="new-student-admission-number"
+                    type="text"
+                    value={newStudentAdmissionNumber}
+                    onChange={(event) =>
+                      setNewStudentAdmissionNumber(event.target.value)
+                    }
+                    placeholder="e.g. STU-2026-001"
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "12px",
+                      border: "1px solid #d1d5db",
+                      borderRadius: "8px",
+                      fontSize: "14px",
+                      background: "#fff",
+                    }}
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="new-student-class"
+                    style={{
+                      display: "block",
+                      fontWeight: 600,
+                      marginBottom: "8px",
+                      fontSize: "14px",
+                      color: "#374151",
+                    }}
+                  >
+                    Class <span style={{ color: "#dc2626" }}>*</span>
+                  </label>
+                  <select
+                    id="new-student-class"
+                    value={newStudentClassId}
+                    onChange={(event) =>
+                      setNewStudentClassId(event.target.value)
+                    }
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "12px",
+                      border: "1px solid #d1d5db",
+                      borderRadius: "8px",
+                      fontSize: "14px",
+                      background: "#fff",
+                    }}
+                  >
+                    <option value="">Select your assigned class</option>
+                    {studentClassOptions.map((schoolClass) => (
+                      <option
+                        key={schoolClass.id}
+                        value={schoolClass.id.toString()}
+                      >
+                        {schoolClass.name}
+                      </option>
+                    ))}
+                  </select>
+                  <p
+                    style={{
+                      marginTop: "6px",
+                      fontSize: "12px",
+                      color: "#64748b",
+                    }}
+                  >
+                    You can only create students in your assigned classes.
+                  </p>
+                </div>
+                <div
+                  style={{
+                    gridColumn: "1 / -1",
+                    display: "flex",
+                    alignItems: "end",
+                  }}
+                >
+                  <button
+                    type="submit"
+                    disabled={creatingStudent}
+                    style={{
+                      padding: "12px 24px",
+                      background: creatingStudent ? "#94a3b8" : "#059669",
+                      color: "#fff",
+                      border: "none",
+                      borderRadius: "8px",
+                      fontWeight: 600,
+                      fontSize: "14px",
+                      cursor: creatingStudent ? "not-allowed" : "pointer",
+                      opacity: creatingStudent ? 0.6 : 1,
+                    }}
+                  >
+                    {creatingStudent ? "Creating..." : "Create Student"}
+                  </button>
+                </div>
+              </form>
+            </div>
 
-                    <div className="stat-card">
-                      <h3>
-                        {attendanceSummary.present_count}
-                      </h3>
-                      <p>Present</p>
-                    </div>
-
-                    <div className="stat-card">
-                      <h3>
-                        {attendanceSummary.absent_count}
-                      </h3>
-                      <p>Absent</p>
-                    </div>
-
-                    <div className="stat-card">
-                      <h3>
-                        {attendanceSummary.late_count}
-                      </h3>
-                      <p>Late</p>
-                    </div>
-
-                    <div className="stat-card">
-                      <h3>
-                        {attendanceSummary.unmarked_count}
-                      </h3>
-                      <p>Unmarked</p>
-                    </div>
-
-                    <div className="stat-card">
-                      <h3>
-                        {attendanceSummary.attendance_percentage}%
-                      </h3>
-                      <p>Attendance Rate</p>
-                    </div>
+            {/* Edit Student form */}
+            {editingStudent && editStudentId && (
+              <div
+                style={{
+                  margin: "20px 0",
+                  padding: "20px",
+                  background: "#fefdf3",
+                  borderRadius: "10px",
+                  border: "1px solid #d97706",
+                }}
+              >
+                <h3
+                  style={{
+                    marginBottom: "16px",
+                    fontSize: "18px",
+                    fontWeight: 600,
+                    color: "#0f172a",
+                  }}
+                >
+                  Edit Student
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setEditingStudent(false)}
+                  style={{
+                    marginBottom: "16px",
+                    padding: "6px 12px",
+                    background: "#f3f4f6",
+                    border: "none",
+                    borderRadius: "6px",
+                    fontSize: "12px",
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancel
+                </button>
+                {editStudentError && (
+                  <div
+                    role="alert"
+                    style={{
+                      padding: "12px",
+                      marginBottom: "16px",
+                      background: "#fef2f2",
+                      border: "1px solid #fecaca",
+                      borderRadius: "8px",
+                      color: "#991b1b",
+                      fontSize: "14px",
+                    }}
+                  >
+                    {editStudentError}
                   </div>
-
-                  <div style={{ margin: "20px 0" }}>
-                    <h3>
-                      {attendanceSummary.class_name}
-                    </h3>
-
-                    <p style={{ marginTop: "7px", color: "#64748b" }}>
-                      Academic Year: {attendanceSummary.academic_year}
-                    </p>
-
-                    <p style={{ marginTop: "5px", color: "#64748b" }}>
-                      Date: {attendanceSummary.attendance_date}
+                )}
+                {editStudentSuccess && (
+                  <div
+                    role="status"
+                    style={{
+                      padding: "12px",
+                      marginBottom: "16px",
+                      background: "#f0fdf4",
+                      border: "1px solid #bbf7d0",
+                      borderRadius: "8px",
+                      color: "#166534",
+                      fontSize: "14px",
+                    }}
+                  >
+                    {editStudentSuccess}
+                  </div>
+                )}
+                <form
+                  onSubmit={handleEditStudent}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                    gap: "16px",
+                  }}
+                >
+                  <div>
+                    <label
+                      htmlFor="edit-student-full-name"
+                      style={{
+                        display: "block",
+                        fontWeight: 600,
+                        marginBottom: "8px",
+                        fontSize: "14px",
+                        color: "#374151",
+                      }}
+                    >
+                      Full Name <span style={{ color: "#dc2626" }}>*</span>
+                    </label>
+                    <input
+                      id="edit-student-full-name"
+                      type="text"
+                      value={editStudentFullName}
+                      onChange={(event) =>
+                        setEditStudentFullName(event.target.value)
+                      }
+                      required
+                      style={{
+                        width: "100%",
+                        padding: "12px",
+                        border: "1px solid #d1d5db",
+                        borderRadius: "8px",
+                        fontSize: "14px",
+                        background: "#fff",
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="edit-student-admission-number"
+                      style={{
+                        display: "block",
+                        fontWeight: 600,
+                        marginBottom: "8px",
+                        fontSize: "14px",
+                        color: "#374151",
+                      }}
+                    >
+                      Admission Number <span style={{ color: "#dc2626" }}>*</span>
+                    </label>
+                    <input
+                      id="edit-student-admission-number"
+                      type="text"
+                      value={editStudentAdmissionNumber}
+                      onChange={(event) =>
+                        setEditStudentAdmissionNumber(event.target.value)
+                      }
+                      required
+                      style={{
+                        width: "100%",
+                        padding: "12px",
+                        border: "1px solid #d1d5db",
+                        borderRadius: "8px",
+                        fontSize: "14px",
+                        background: "#fff",
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="edit-student-parent"
+                      style={{
+                        display: "block",
+                        fontWeight: 600,
+                        marginBottom: "8px",
+                        fontSize: "14px",
+                        color: "#374151",
+                      }}
+                    >
+                      Assign Parent <span style={{ color: "#dc2626" }}>*</span>
+                    </label>
+                    <select
+                      id="edit-student-parent"
+                      value={editSelectedParentId}
+                      onChange={(event) =>
+                        setEditSelectedParentId(event.target.value)
+                      }
+                      required
+                      style={{
+                        width: "100%",
+                        padding: "12px",
+                        border: "1px solid #d1d5db",
+                        borderRadius: "8px",
+                        fontSize: "14px",
+                        background: "#fff",
+                      }}
+                    >
+                      <option value="">Select a parent</option>
+                      {availableParents.map((parent) => (
+                        <option key={parent.id} value={parent.id.toString()}>
+                          {parent.full_name} ({parent.email})
+                        </option>
+                      ))}
+                    </select>
+                    <p
+                      style={{
+                        marginTop: "6px",
+                        fontSize: "12px",
+                        color: "#64748b",
+                      }}
+                    >
+                      One parent can have multiple students.
                     </p>
                   </div>
-                </>
+                  <div
+                    style={{
+                      gridColumn: "1 / -1",
+                      display: "flex",
+                      gap: "12px",
+                    }}
+                  >
+                    <button
+                      type="submit"
+                      style={{
+                        padding: "12px 24px",
+                        background: "#d97706",
+                        color: "#fff",
+                        border: "none",
+                        borderRadius: "8px",
+                        fontWeight: 600,
+                        fontSize: "14px",
+                        cursor: "pointer",
+                      }}
+                    >
+                      Save Changes
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {/* Create Parent form */}
+            <div
+              style={{
+                margin: "20px 0",
+                padding: "20px",
+                background: "#f8fafc",
+                borderRadius: "10px",
+                border: "1px solid #e2e8f0",
+              }}
+            >
+              <h3
+                style={{
+                  marginBottom: "16px",
+                  fontSize: "18px",
+                  fontWeight: 600,
+                  color: "#0f172a",
+                }}
+              >
+                Create New Parent
+              </h3>
+              {createParentError && (
+                <div
+                  role="alert"
+                  style={{
+                    padding: "12px",
+                    marginBottom: "16px",
+                    background: "#fef2f2",
+                    border: "1px solid #fecaca",
+                    borderRadius: "8px",
+                    color: "#991b1b",
+                    fontSize: "14px",
+                  }}
+                >
+                  {createParentError}
+                </div>
               )}
+              {createParentSuccess && (
+                <div
+                  role="status"
+                  style={{
+                    padding: "12px",
+                    marginBottom: "16px",
+                    background: "#f0fdf4",
+                    border: "1px solid #bbf7d0",
+                    borderRadius: "8px",
+                    color: "#166534",
+                    fontSize: "14px",
+                  }}
+                >
+                  {createParentSuccess}
+                </div>
+              )}
+              <form
+                onSubmit={handleCreateParent}
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                  gap: "16px",
+                }}
+              >
+                <div>
+                  <label
+                    htmlFor="new-parent-full-name"
+                    style={{
+                      display: "block",
+                      fontWeight: 600,
+                      marginBottom: "8px",
+                      fontSize: "14px",
+                      color: "#374151",
+                    }}
+                  >
+                    Full Name <span style={{ color: "#dc2626" }}>*</span>
+                  </label>
+                  <input
+                    id="new-parent-full-name"
+                    type="text"
+                    value={newParentFullName}
+                    onChange={(event) =>
+                      setNewParentFullName(event.target.value)
+                    }
+                    placeholder="Enter parent's full name"
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "12px",
+                      border: "1px solid #d1d5db",
+                      borderRadius: "8px",
+                      fontSize: "14px",
+                      background: "#fff",
+                    }}
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="new-parent-email"
+                    style={{
+                      display: "block",
+                      fontWeight: 600,
+                      marginBottom: "8px",
+                      fontSize: "14px",
+                      color: "#374151",
+                    }}
+                  >
+                    Email <span style={{ color: "#dc2626" }}>*</span>
+                  </label>
+                  <input
+                    id="new-parent-email"
+                    type="email"
+                    value={newParentEmail}
+                    onChange={(event) =>
+                      setNewParentEmail(event.target.value)
+                    }
+                    placeholder="parent@example.com"
+                    required
+                    style={{
+                      width: "100%",
+                      padding: "12px",
+                      border: "1px solid #d1d5db",
+                      borderRadius: "8px",
+                      fontSize: "14px",
+                      background: "#fff",
+                    }}
+                  />
+                </div>
+                <div
+                  style={{
+                    gridColumn: "1 / -1",
+                    display: "flex",
+                    alignItems: "end",
+                  }}
+                >
+                  <button
+                    type="submit"
+                    disabled={creatingParent}
+                    style={{
+                      padding: "12px 24px",
+                      background: creatingParent ? "#94a3b8" : "#059669",
+                      color: "#fff",
+                      border: "none",
+                      borderRadius: "8px",
+                      fontWeight: 600,
+                      fontSize: "14px",
+                      cursor: creatingParent ? "not-allowed" : "pointer",
+                      opacity: creatingParent ? 0.6 : 1,
+                    }}
+                  >
+                    {creatingParent ? "Creating..." : "Create Parent"}
+                  </button>
+                </div>
+              </form>
+            </div>
 
-            {/* ATTENDANCE TABLE */}
-            {attendanceLoading ? (
-              <div className="empty-state">
-                <h3>Loading attendance records...</h3>
-                <p>
-                  Please wait while we retrieve student attendance.
-                </p>
-              </div>
-            ) : selectedAttendanceClassId &&
-              attendanceSummary &&
-              attendanceStudents.length === 0 ? (
-              <div className="empty-state">
-                <h3>No students found</h3>
-                <p>
-                  There are no students registered in this class.
-                </p>
-              </div>
-            ) : attendanceStudents.length > 0 ? (
-              <>
+            {/* Parents List */}
+            <div
+              style={{
+                margin: "20px 0",
+                padding: "20px",
+                background: "#f8fafc",
+                borderRadius: "10px",
+                border: "1px solid #e2e8f0",
+              }}
+            >
+              <h3
+                style={{
+                  marginBottom: "16px",
+                  fontSize: "18px",
+                  fontWeight: 600,
+                  color: "#0f172a",
+                }}
+              >
+                Parents
+              </h3>
+              {allParents.length === 0 ? (
+                <div className="empty-state">
+                  <p>No parents created yet.</p>
+                </div>
+              ) : (
                 <div style={{ overflowX: "auto" }}>
                   <table
                     style={{
                       width: "100%",
                       borderCollapse: "collapse",
                       textAlign: "left",
-                      minWidth: "750px",
+                      minWidth: "500px",
                     }}
                   >
                     <thead>
@@ -2492,1217 +3031,377 @@ async function saveAcademicResult() {
                           style={{
                             padding: "14px",
                             borderBottom: "1px solid #e5e7eb",
+                            fontWeight: 600,
                           }}
                         >
-                          No.
+                          Name
                         </th>
-
                         <th
                           style={{
                             padding: "14px",
                             borderBottom: "1px solid #e5e7eb",
+                            fontWeight: 600,
                           }}
                         >
-                          Student Name
-                        </th>
-
-                        <th
-                          style={{
-                            padding: "14px",
-                            borderBottom: "1px solid #e5e7eb",
-                          }}
-                        >
-                          Admission Number
-                        </th>
-
-                        <th
-                          style={{
-                            padding: "14px",
-                            borderBottom: "1px solid #e5e7eb",
-                          }}
-                        >
-                          Attendance Status
+                          Email
                         </th>
                       </tr>
                     </thead>
-
                     <tbody>
-                      {attendanceStudents.map((student, index) => (
-                        <tr key={student.id}>
+                      {allParents.map((parent) => (
+                        <tr key={parent.id}>
                           <td
                             style={{
                               padding: "14px",
                               borderBottom: "1px solid #e5e7eb",
+                              fontWeight: 500,
                             }}
                           >
-                            {index + 1}
+                            {parent.full_name}
                           </td>
-
                           <td
                             style={{
                               padding: "14px",
                               borderBottom: "1px solid #e5e7eb",
-                              fontWeight: 600,
+                              color: "#64748b",
                             }}
                           >
-                            {student.full_name}
-                          </td>
-
-                          <td
-                            style={{
-                              padding: "14px",
-                              borderBottom: "1px solid #e5e7eb",
-                            }}
-                          >
-                            {student.admission_number}
-                          </td>
-
-                          <td
-                            style={{
-                              padding: "14px",
-                              borderBottom: "1px solid #e5e7eb",
-                            }}
-                          >
-                            <div
-                              style={{
-                                display: "flex",
-                                gap: "8px",
-                                flexWrap: "wrap",
-                              }}
-                            >
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateAttendanceStatus(
-                                    student.id,
-                                    "present"
-                                  )
-                                }
-                                style={{
-                                  padding: "8px 12px",
-                                  borderRadius: "6px",
-                                  border: "1px solid #16a34a",
-                                  background:
-                                    student.status === "present"
-                                      ? "#16a34a"
-                                      : "#fff",
-                                  color:
-                                    student.status === "present"
-                                      ? "#fff"
-                                      : "#16a34a",
-                                  cursor: "pointer",
-                                  fontWeight: 600,
-                                }}
-                              >
-                                Present
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateAttendanceStatus(
-                                    student.id,
-                                    "absent"
-                                  )
-                                }
-                                style={{
-                                  padding: "8px 12px",
-                                  borderRadius: "6px",
-                                  border: "1px solid #dc2626",
-                                  background:
-                                    student.status === "absent"
-                                      ? "#dc2626"
-                                      : "#fff",
-                                  color:
-                                    student.status === "absent"
-                                      ? "#fff"
-                                      : "#dc2626",
-                                  cursor: "pointer",
-                                  fontWeight: 600,
-                                }}
-                              >
-                                Absent
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateAttendanceStatus(
-                                    student.id,
-                                    "late"
-                                  )
-                                }
-                                style={{
-                                  padding: "8px 12px",
-                                  borderRadius: "6px",
-                                  border: "1px solid #d97706",
-                                  background:
-                                    student.status === "late"
-                                      ? "#d97706"
-                                      : "#fff",
-                                  color:
-                                    student.status === "late"
-                                      ? "#fff"
-                                      : "#d97706",
-                                  cursor: "pointer",
-                                  fontWeight: 600,
-                                }}
-                              >
-                                Late
-                              </button>
-                            </div>
+                            {parent.email}
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-
-                {/* SAVE ATTENDANCE BUTTON */}
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "flex-end",
-                    marginTop: "25px",
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => void saveAttendance()}
-                    disabled={
-                      attendanceSaving ||
-                      attendanceLoading ||
-                      attendanceStudents.some(
-                        (student) => student.status === null
-                      )
-                    }
-                    style={{
-                      padding: "13px 24px",
-                      border: "none",
-                      borderRadius: "8px",
-                      background:
-                        attendanceSaving ||
-                        attendanceStudents.some(
-                          (student) => student.status === null
-                        )
-                          ? "#94a3b8"
-                          : "#2563eb",
-                      color: "#fff",
-                      fontWeight: 600,
-                      cursor:
-                        attendanceSaving ||
-                        attendanceStudents.some(
-                          (student) => student.status === null
-                        )
-                          ? "not-allowed"
-                          : "pointer",
-                    }}
-                  >
-                    {attendanceSaving
-                      ? "Saving Attendance..."
-                      : "Save Attendance"}
-                  </button>
-                </div>
-
-                {attendanceStudents.some(
-                  (student) => student.status === null
-                ) && (
-                  <p
-                    style={{
-                      marginTop: "12px",
-                      textAlign: "right",
-                      color: "#d97706",
-                      fontSize: "13px",
-                    }}
-                  >
-                    Please mark all students before saving attendance.
-                  </p>
-                )}
-              </>
-            ) : null}
-                    </section>
-        ) : activeNav === "Academic Performance" ? (
-          <section className="content-card" style={{ marginTop: "25px" }}>
+              )}
+            </div>
+          </section>
+        ) : activeNav === "Parent Messages" ? (
+          <section
+            id="parent-messages"
+            className="content-card"
+            style={{ marginTop: "25px" }}
+          >
             <div className="card-heading">
               <div>
-                <h3>Academic Performance Management</h3>
-                <p>Enter, manage and review students' academic results.</p>
+                <h3>Parent Communication</h3>
+                <p>View conversations and communicate with parents.</p>
               </div>
-              <span className="child-status">
-                {academicResults.length} Results
-              </span>
+              <span className="realtime-status">● Communication</span>
             </div>
 
-            {academicLoading ? (
+            {loading ? (
               <div className="empty-state">
-                <h3>Loading academic records...</h3>
-                <p>Please wait while we retrieve your data.</p>
+                <p>Loading parent conversations...</p>
+              </div>
+            ) : threads.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-state-icon">✉</div>
+                <h3>No conversations available</h3>
+                <p>
+                  Parent conversations will appear here when available.
+                </p>
               </div>
             ) : (
-              <>
-                {academicError && (
-                  <div className="error-message" role="alert">
-                    {academicError}
-                  </div>
-                )}
-
-                {academicSuccess && (
-                  <div className="success-message" role="status">
-                    {academicSuccess}
-                  </div>
-                )}
-
-                <div style={{ marginTop: "20px" }}>
-                  <h3>Enter Student Marks</h3>
-
-                  <div style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                    gap: "16px",
-                    marginTop: "16px"
-                  }}>
-                    <div>
-                      <label>Class</label>
-                      <select
-                        value={academicClassId}
-                        onChange={(e) => {
-                          setAcademicClassId(e.target.value);
-                          setAcademicStudentId("");
-                        }}
-                        style={{ width: "100%", padding: "12px", marginTop: "6px" }}
-                      >
-                        <option value="">Select Class</option>
-                        {teacherClasses.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label>Student</label>
-                      <select
-                        value={academicStudentId}
-                        onChange={(e) => setAcademicStudentId(e.target.value)}
-                        style={{ width: "100%", padding: "12px", marginTop: "6px" }}
-                      >
-                        <option value="">Select Student</option>
-                        {academicStudents.map((student) => (
-                          <option key={student.id} value={student.id}>
-                            {student.full_name} ({student.admission_number})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label>Subject</label>
-                      <input
-                        type="text"
-                        value={academicSubject}
-                        onChange={(e) => setAcademicSubject(e.target.value)}
-                        placeholder="e.g. Mathematics"
-                        style={{ width: "100%", padding: "12px", marginTop: "6px" }}
-                      />
-                    </div>
-
-                    <div>
-                      <label>Academic Term</label>
-                      <select
-                        value={academicTerm}
-                        onChange={(e) => setAcademicTerm(e.target.value)}
-                        style={{ width: "100%", padding: "12px", marginTop: "6px" }}
-                      >
-                        <option>Term 1</option>
-                        <option>Term 2</option>
-                        <option>Term 3</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label>Assignment (0/20)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        max="20"
-                        step="0.01"
-                        value={assignmentMarks}
-                        onChange={(e) => setAssignmentMarks(e.target.value)}
-                        style={{ width: "100%", padding: "12px", marginTop: "6px" }}
-                      />
-                    </div>
-
-                    <div>
-                      <label>Test (0/30)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        max="30"
-                        step="0.01"
-                        value={testMarks}
-                        onChange={(e) => setTestMarks(e.target.value)}
-                        style={{ width: "100%", padding: "12px", marginTop: "6px" }}
-                      />
-                    </div>
-
-                    <div>
-                      <label>Examination (0?50)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        max="50"
-                        step="0.01"
-                        value={examinationMarks}
-                        onChange={(e) => setExaminationMarks(e.target.value)}
-                        style={{ width: "100%", padding: "12px", marginTop: "6px" }}
-                      />
-                    </div>
-                  </div>
-
-                  <div style={{
-                    marginTop: "20px",
-                    padding: "18px",
-                    background: "#f8fafc",
-                    borderRadius: "10px",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    flexWrap: "wrap",
-                    gap: "15px"
-                  }}>
-                    <div>
-                      <strong>Total Marks:</strong> {academicTotal.toFixed(2)} / 100
-                    </div>
-                    <div>
-                      <strong>Grade:</strong> {academicGrade}
-                    </div>
-                  </div>
-
-                 <button
-  type="button"
-  onClick={saveAcademicResult}
-  disabled={academicSaving || academicLoading}
-  style={{
-    marginTop: "18px",
-    padding: "12px 24px",
-    backgroundColor: academicSaving || academicLoading ? "#93C5FD" : "#2563EB",
-    color: "#FFFFFF",
-    fontSize: "15px",
-    fontWeight: "600",
-    border: "none",
-    borderRadius: "8px",
-    cursor: academicSaving || academicLoading ? "not-allowed" : "pointer",
-    boxShadow: "0 3px 6px rgba(37, 99, 235, 0.25)",
-    transition: "all 0.2s ease",
-  }}
-  onMouseOver={(e) => {
-    if (!academicSaving && !academicLoading) {
-      e.currentTarget.style.backgroundColor = "#1D4ED8";
-    }
-  }}
-  onMouseOut={(e) => {
-    if (!academicSaving && !academicLoading) {
-      e.currentTarget.style.backgroundColor = "#2563EB";
-    }
-  }}
->
-  {academicSaving ? "Saving..." : "Save Academic Result"}
-</button>
-                </div>
-
-                <div style={{ marginTop: "35px" }}>
-                  <h3>Academic Results</h3>
-
-                  {academicResults.length === 0 ? (
-                    <p style={{ marginTop: "15px", color: "#64748b" }}>
-                      No academic results have been recorded yet.
-                    </p>
-                  ) : (
-                    <div style={{ overflowX: "auto", marginTop: "15px" }}>
-                      <table style={{
-                        width: "100%",
-                        borderCollapse: "collapse",
-                        minWidth: "900px",
-                        textAlign: "left"
-                      }}>
-                        <thead>
-                          <tr style={{ background: "#f8fafc" }}>
-                            {[
-                              "Student",
-                              "Admission No.",
-                              "Subject",
-                              "Term",
-                              "Assignment",
-                              "Test",
-                              "Examination",
-                              "Total",
-                              "Grade"
-                            ].map((heading) => (
-                              <th key={heading} style={{
-                                padding: "12px",
-                                borderBottom: "1px solid #e5e7eb"
-                              }}>
-                                {heading}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-
-                        <tbody>
-                          {academicResults.map((result) => (
-                            <tr key={result.id}>
-                              <td style={{ padding: "12px", borderBottom: "1px solid #e5e7eb" }}>
-                                {result.student_name}
-                              </td>
-                              <td style={{ padding: "12px", borderBottom: "1px solid #e5e7eb" }}>
-                                {result.admission_number}
-                              </td>
-                              <td style={{ padding: "12px", borderBottom: "1px solid #e5e7eb" }}>
-                                {result.subject}
-                              </td>
-                              <td style={{ padding: "12px", borderBottom: "1px solid #e5e7eb" }}>
-                                {result.term}
-                              </td>
-                              <td style={{ padding: "12px", borderBottom: "1px solid #e5e7eb" }}>
-                                {result.assignment_marks}
-                              </td>
-                              <td style={{ padding: "12px", borderBottom: "1px solid #e5e7eb" }}>
-                                {result.test_marks}
-                              </td>
-                              <td style={{ padding: "12px", borderBottom: "1px solid #e5e7eb" }}>
-                                {result.examination_marks}
-                              </td>
-                              <td style={{ padding: "12px", borderBottom: "1px solid #e5e7eb", fontWeight: 600 }}>
-                                {result.total_marks}
-                              </td>
-                              <td style={{ padding: "12px", borderBottom: "1px solid #e5e7eb", fontWeight: 600 }}>
-                                {result.grade}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-          </section>
-        ) : activeNav === "My Students" ? (
-          <section className="content-card" style={{ marginTop: "25px" }}>
+              <div
+                className="chat-container"
+                style={{
+                  display: "grid",
+                  gridTemplateColumns:
+                    "minmax(230px, 0.85fr) minmax(0, 2fr)",
+                  gap: "18px",
+                  minHeight: "500px",
+                }}
+              >
+                {/* CONVERSATION LIST */}
                 <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                    gap: "16px",
-                    margin: "20px 0",
-                  }}
+                  className="content-card"
+                  style={{ padding: "15px" }}
                 >
-                  <div className="stat-card">
-                    <h3>{teacherStudents.length}</h3>
-                    <p>Total Students</p>
+                  <div className="card-heading">
+                    <div>
+                      <h3>Messages</h3>
+                      <p>{threads.length} conversation(s)</p>
+                    </div>
                   </div>
-
-                  <div className="stat-card">
-                    <h3>{studentClassOptions.length}</h3>
-                    <p>Assigned Classes</p>
-                  </div>
-
-                  <div className="stat-card">
-                    <h3>{filteredStudents.length}</h3>
-                    <p>Displayed Students</p>
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                    gap: "15px",
-                    marginBottom: "22px",
-                  }}
-                >
-                  <div>
-                    <label
-                      htmlFor="student-search"
-                      style={{
-                        display: "block",
-                        fontWeight: 600,
-                        marginBottom: "8px",
-                      }}
-                    >
-                      Search Students
-                    </label>
-
+                  <div className="conversation-search">
+                    <span aria-hidden="true">⌕</span>
                     <input
-                      id="student-search"
                       type="search"
-                      placeholder="Search by name or admission number..."
-                      value={studentSearch}
+                      placeholder="Search parent or student..."
+                      value={conversationSearch}
                       onChange={(event) =>
-                        setStudentSearch(event.target.value)
+                        setConversationSearch(event.target.value)
                       }
-                      style={{
-                        width: "100%",
-                        padding: "12px",
-                        border: "1px solid #d1d5db",
-                        borderRadius: "8px",
-                        fontSize: "14px",
-                      }}
+                      aria-label="Search parent conversations"
                     />
                   </div>
-
-                  <div>
-                    <label
-                      htmlFor="student-class-filter"
-                      style={{
-                        display: "block",
-                        fontWeight: 600,
-                        marginBottom: "8px",
-                      }}
-                    >
-                      Filter by Class
-                    </label>
-
-                    <select
-                      id="student-class-filter"
-                      value={selectedStudentClass}
-                      onChange={(event) =>
-                        setSelectedStudentClass(event.target.value)
-                      }
-                      style={{
-                        width: "100%",
-                        padding: "12px",
-                        border: "1px solid #d1d5db",
-                        borderRadius: "8px",
-                        background: "#fff",
-                        fontSize: "14px",
-                      }}
-                    >
-                      <option value="all">All Assigned Classes</option>
-
-                      {studentClassOptions.map((schoolClass) => (
-                        <option
-                          key={schoolClass.id}
-                          value={schoolClass.id.toString()}
+                  <div
+                    style={{
+                      marginTop: "16px",
+                      maxHeight: "calc(100vh - 300px)",
+                      overflowY: "auto",
+                    }}
+                  >
+                    {filteredThreads.length === 0 ? (
+                      <div className="empty-state">
+                        <h3>No matching conversations</h3>
+                        <p>Try another search term.</p>
+                      </div>
+                    ) : (
+                      filteredThreads.map((thread) => (
+                        <div
+                          key={thread.id}
+                          onClick={() =>
+                            setSelectedThreadId(thread.id)
+                          }
+                          style={{
+                            padding: "12px",
+                            borderBottom: "1px solid #e5e7eb",
+                            cursor: "pointer",
+                            background:
+                              selectedThreadId === thread.id
+                                ? "#f0fdf4"
+                                : "transparent",
+                            borderRadius: "8px",
+                            marginBottom: "8px",
+                          }}
                         >
-                          {schoolClass.name}
-                        </option>
-                      ))}
-                    </select>
+                          <div
+                            style={{
+                              fontWeight: 600,
+                              fontSize: "14px",
+                              marginBottom: "4px",
+                            }}
+                          >
+                            {thread.parent_name || "Parent"}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: "13px",
+                              color: "#64748b",
+                              marginBottom: "4px",
+                            }}
+                          >
+                            {thread.student_name} — {thread.subject}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: "12px",
+                              color: "#94a3b8",
+                            }}
+                          >
+                            {thread.updated_at
+                              ? new Date(thread.updated_at).toLocaleString()
+                              : ""}
+                          </div>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
-
-                {teacherStudents.length === 0 ? (
-                  <div className="empty-state">
-                    <h3>No students assigned</h3>
-                    <p>
-                      No students are currently registered in your assigned
-                      classes. Please contact your school administrator.
-                    </p>
-                  </div>
-                ) : filteredStudents.length === 0 ? (
-                  <div className="empty-state">
-                    <h3>No matching students found</h3>
-                    <p>
-                      Try another student name, admission number, or class.
-                    </p>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setStudentSearch("");
-                        setSelectedStudentClass("all");
-                      }}
-                      style={{ marginTop: "12px" }}
-                    >
-                      Clear Filters
-                    </button>
-                  </div>
-                ) : (
-                  <div style={{ overflowX: "auto" }}>
-                    <table
-                      style={{
-                        width: "100%",
-                        borderCollapse: "collapse",
-                        textAlign: "left",
-                        minWidth: "650px",
-                      }}
-                    >
-                      <thead>
-                        <tr style={{ background: "#f8fafc" }}>
-                          <th style={{ padding: "14px", borderBottom: "1px solid #e5e7eb" }}>No.</th>
-                          <th style={{ padding: "14px", borderBottom: "1px solid #e5e7eb" }}>Student Name</th>
-                          <th style={{ padding: "14px", borderBottom: "1px solid #e5e7eb" }}>Admission Number</th>
-                          <th style={{ padding: "14px", borderBottom: "1px solid #e5e7eb" }}>Class</th>
-                          <th style={{ padding: "14px", borderBottom: "1px solid #e5e7eb" }}>Academic Year</th>
-                        </tr>
-                      </thead>
-
-                      <tbody>
-                        {filteredStudents.map((student, index) => (
-                          <tr key={student.id}>
-                            <td style={{ padding: "14px", borderBottom: "1px solid #e5e7eb" }}>
-                              {index + 1}
-                            </td>
-
-                            <td style={{ padding: "14px", borderBottom: "1px solid #e5e7eb", fontWeight: 600 }}>
-                              {student.full_name}
-                            </td>
-
-                            <td style={{ padding: "14px", borderBottom: "1px solid #e5e7eb" }}>
-                              {student.admission_number}
-                            </td>
-
-                            <td style={{ padding: "14px", borderBottom: "1px solid #e5e7eb" }}>
-                              {student.class_name}
-                            </td>
-
-                            <td style={{ padding: "14px", borderBottom: "1px solid #e5e7eb" }}>
-                              {student.academic_year}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                                <p style={{ marginTop: "18px", color: "#64748b", fontSize: "13px" }}>
-                  Showing {filteredStudents.length} of {teacherStudents.length} students.
-                </p>
-          </section>
-        ) : activeNav === "Announcements" ? (
-  <section className="content-card" style={{ marginTop: "25px" }}>
-    <div className="card-heading">
-      <div>
-        <h3>Announcements Management</h3>
-        <p>Create and manage announcements for parents.</p>
-      </div>
-      <span className="child-status">
-        {announcements.length} Announcements
-      </span>
-    </div>
-
-    {announcementError && (
-      <div className="error-message" role="alert">
-        {announcementError}
-      </div>
-    )}
-
-    {announcementSuccess && (
-      <div className="success-message" role="status">
-        {announcementSuccess}
-      </div>
-    )}
-
-    <div style={{ marginTop: "25px", padding: "22px", background: "#f8fafc", borderRadius: "10px" }}>
-      <h3>
-        {editingAnnouncementId !== null ? "Edit Announcement" : "Create New Announcement"}
-      </h3>
-
-      <form onSubmit={saveAnnouncement}>
-        <div style={{ marginTop: "18px" }}>
-          <label htmlFor="announcement-title">Announcement Title</label>
-          <input
-            id="announcement-title"
-            type="text"
-            value={announcementTitle}
-            onChange={(event) => setAnnouncementTitle(event.target.value)}
-            placeholder="Enter announcement title"
-            maxLength={200}
-            required
-            style={{ display: "block", width: "100%", padding: "12px", marginTop: "8px", border: "1px solid #cbd5e1", borderRadius: "8px" }}
-          />
-        </div>
-
-        <div style={{ marginTop: "18px" }}>
-          <label htmlFor="announcement-message">Announcement Message</label>
-          <textarea
-            id="announcement-message"
-            value={announcementMessage}
-            onChange={(event) => setAnnouncementMessage(event.target.value)}
-            placeholder="Write your announcement here..."
-            rows={5}
-            required
-            style={{ display: "block", width: "100%", padding: "12px", marginTop: "8px", border: "1px solid #cbd5e1", borderRadius: "8px" }}
-          />
-        </div>
-
-        <div style={{ marginTop: "18px" }}>
-          <label htmlFor="announcement-class">Target Class</label>
-          <select
-            id="announcement-class"
-            value={announcementClassId}
-            onChange={(event) => setAnnouncementClassId(event.target.value)}
-            disabled={editingAnnouncementId !== null}
-            style={{ display: "block", width: "100%", padding: "12px", marginTop: "8px", border: "1px solid #cbd5e1", borderRadius: "8px" }}
-          >
-            <option value="">All Assigned Classes</option>
-            {teacherClasses.map((schoolClass) => (
-              <option key={schoolClass.id} value={schoolClass.id}>
-                {schoolClass.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div style={{ display: "flex", gap: "12px", marginTop: "20px" }}>
-          <button type="submit" disabled={announcementSaving}>
-            {announcementSaving
-              ? "Saving..."
-              : editingAnnouncementId !== null
-              ? "Update Announcement"
-              : "Publish Announcement"}
-          </button>
-
-          {editingAnnouncementId !== null && (
-            <button type="button" onClick={cancelAnnouncementEdit}>
-              Cancel
-            </button>
-          )}
-        </div>
-      </form>
-    </div>
-
-    <div style={{ marginTop: "35px" }}>
-      <h3>My Announcements</h3>
-
-      {announcementsLoading ? (
-        <p>Loading announcements...</p>
-      ) : announcements.length === 0 ? (
-        <p>No announcements yet. Create your first announcement above.</p>
-      ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "18px", marginTop: "20px" }}>
-          {announcements.map((announcement) => (
-            <div key={announcement.id} style={{ padding: "20px", border: "1px solid #e2e8f0", borderRadius: "10px" }}>
-              <span>
-                {announcement.is_published ? "Published" : "Unpublished"}
-              </span>
-
-              <h3 style={{ marginTop: "12px" }}>{announcement.title}</h3>
-
-              <p style={{ marginTop: "10px", whiteSpace: "pre-wrap" }}>
-                {announcement.message}
-              </p>
-
-              <p style={{ marginTop: "12px" }}>
-                <strong>Target:</strong>{" "}
-                {announcement.school_class || "All eligible classes"}
-              </p>
-
-              <p>
-                <small>
-                  {new Date(announcement.created_at).toLocaleDateString()}
-                </small>
-              </p>
-
-              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "15px" }}>
-                <button type="button" onClick={() => editAnnouncement(announcement)}>
-                  Edit
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => void toggleAnnouncementStatus(announcement)}
-                >
-                  {announcement.is_published ? "Unpublish" : "Publish"}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => void deleteAnnouncement(announcement.id)}
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  </section>
-        ) : activeNav === "Parent Messages" ? (
-          <>
-        {/* PARENT COMMUNICATION */}
-        <section
-          id="parent-messages"
-          className="content-card"
-          style={{ marginTop: "25px" }}
-        >
-          <div className="card-heading">
-            <div>
-              <h3>Parent Communication</h3>
-              <p>View conversations and communicate with parents.</p>
-            </div>
-            <span className="realtime-status">● Communication</span>
-          </div>
-
-          {loading ? (
-            <div className="empty-state">
-              <p>Loading parent conversations...</p>
-            </div>
-          ) : threads.length === 0 ? (
-            <div className="empty-state">
-              <div className="empty-state-icon">✉</div>
-              <h3>No conversations available</h3>
-              <p>Parent conversations will appear here when available.</p>
-            </div>
-          ) : (
-            <div
-              className="chat-container"
-              style={{
-                display: "grid",
-                gridTemplateColumns: "minmax(230px, 0.85fr) minmax(0, 2fr)",
-                gap: "18px",
-                minHeight: "500px",
-              }}
-            >
-              {/* CONVERSATION LIST */}
-              <div className="content-card" style={{ padding: "15px" }}>
-                <div className="card-heading">
-                  <div>
-                    <h3>Messages</h3>
-                    <p>{threads.length} conversation(s)</p>
-                  </div>
-                </div>
-
-                <div className="conversation-search">
-                  <span aria-hidden="true">⌕</span>
-                  <input
-                    type="search"
-                    placeholder="Search parent or student..."
-                    value={conversationSearch}
-                    onChange={(event) =>
-                      setConversationSearch(event.target.value)
-                    }
-                    aria-label="Search parent conversations"
-                  />
-                </div>
-
-                <div className="conversation-list">
-                  {filteredThreads.length === 0 ? (
-                    <div className="conversation-no-results">
-                      No matching conversations found.
-                    </div>
-                  ) : (
-                  filteredThreads.map((thread) => {
-                    const lastMessage =
-                      thread.messages?.[thread.messages.length - 1];
-
-                    return (
+                {/* CHAT AREA */}
+                {selectedThreadId !== null ? (
+                  <div
+                    className="content-card"
+                    style={{
+                      padding: "15px",
+                      display: "flex",
+                      flexDirection: "column",
+                    }}
+                  >
+                    <div className="card-heading">
+                      <div>
+                        <h3
+                          style={{ marginBottom: "4px" }}
+                        >
+                          {selectedThread?.subject || "Conversation"}
+                        </h3>
+                        <p
+                          style={{
+                            fontSize: "12px",
+                            color: "#64748b",
+                            margin: 0,
+                          }}
+                        >
+                          {selectedThread?.parent_name || "Parent"} •{" "}
+                          {selectedThread?.student_name || ""}
+                        </p>
+                      </div>
                       <button
-                        key={thread.id}
                         type="button"
-                        className={`conversation-item ${
-                          selectedThreadId === thread.id ? "active" : ""
-                        }`}
-                        onClick={() => setSelectedThreadId(thread.id)}
+                        onClick={() => setSelectedThreadId(null)}
                         style={{
-                          width: "100%",
-                          textAlign: "left",
+                          padding: "6px 12px",
+                          border: "1px solid #d1d5db",
+                          borderRadius: "6px",
+                          background: "transparent",
                           cursor: "pointer",
                         }}
                       >
-                        <div className="chat-contact">
-                          <div className="avatar">
-                            {thread.parent_name
-                              .split(" ")
-                              .filter(Boolean)
-                              .slice(0, 2)
-                              .map((part) => part[0])
-                              .join("")
-                              .toUpperCase()}
-                          </div>
-
-                          <div className="chat-contact-info">
-                            <strong>{thread.parent_name}</strong>
-                            <p>{thread.student_name}</p>
-                            <small>{thread.subject}</small>
-                            <small className="chat-time">
-                              {lastMessage
-                                ? formatTime(lastMessage.created_at)
-                                : "No messages yet"}
-                            </small>
-                          </div>
-                        </div>
-
-                        <p className="conversation-preview">
-                          {lastMessage?.body || "No messages yet"}
-                        </p>
+                        Back to list
                       </button>
-                    );
-                  })
-                  )}
-                </div>
-              </div>
-
-              {/* CHAT WINDOW */}
-              <div className="chat-main">
-                {selectedThread ? (
-                  <>
-                    <div className="chat-header">
-                      <div className="chat-teacher">
-                        <div className="avatar">
-                          {selectedThread.parent_name
-                            .split(" ")
-                            .filter(Boolean)
-                            .slice(0, 2)
-                            .map((part) => part[0])
-                            .join("")
-                            .toUpperCase()}
-                        </div>
-                        <div>
-                          <h3>{selectedThread.parent_name}</h3>
-                          <p>
-                            Parent of {selectedThread.student_name}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="chat-subject">
-                        {selectedThread.subject}
-                      </div>
                     </div>
-
-                    <div className="chat-messages">
-                      {selectedThread.messages?.length ? (
-                        selectedThread.messages.map((message) => {
-                          const isTeacher =
-                            message.sender === profile?.id;
-
-                          return (
-                            <div
-                              key={message.id}
-                              className={`message-row ${
-                                isTeacher ? "my-message" : ""
-                              }`}
-                            >
-                              <div
-                                className={`message-bubble ${
-                                  isTeacher ? "teacher-message" : ""
-                                }`}
-                              >
-                                <strong>{message.sender_name}</strong>
-                                <p>{message.body}</p>
-                                <small>
-                                  {formatTime(message.created_at)}
-                                </small>
-                              </div>
-                            </div>
-                          );
-                        })
-                      ) : (
+                    <div
+                      style={{
+                        flex: 1,
+                        overflowY: "auto",
+                        marginTop: "16px",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "10px",
+                      }}
+                    >
+                      {selectedThreadMessages.length === 0 ? (
                         <div className="empty-state">
-                          <p>No messages in this conversation yet.</p>
+                          <p>No messages yet. Start the conversation.</p>
                         </div>
+                      ) : (
+                        selectedThreadMessages.map((message) => (
+                          <div
+                            key={message.id}
+                            style={{
+                              display: "flex",
+                              flexDirection:
+                                message.sender === profile?.id
+                                  ? "row-reverse"
+                                  : "row",
+                              alignItems: "flex-start",
+                              gap: "8px",
+                            }}
+                          >
+                            <div
+                              style={{
+                                maxWidth: "70%",
+                                padding: "10px 14px",
+                                borderRadius: "12px",
+                                background:
+                                  message.sender === profile?.id
+                                    ? "#059669"
+                                    : "#f1f5f9",
+                                color:
+                                  message.sender === profile?.id
+                                    ? "#ffffff"
+                                    : "#334155",
+                                fontSize: "14px",
+                              }}
+                            >
+                              {message.body}
+                            </div>
+                            <div
+                              style={{
+                                fontSize: "11px",
+                                color: "#94a3b8",
+                                marginTop: "4px",
+                              }}
+                            >
+                              {message.sender_name || "Unknown"} •{" "}
+                              {new Date(message.created_at).toLocaleTimeString(
+                                [],
+                                { hour: "2-digit", minute: "2-digit" }
+                              )}
+                            </div>
+                          </div>
+                        ))
                       )}
                     </div>
-
-                    {/* MESSAGE COMPOSER */}
                     <form
-                      className="message-composer"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        void sendReply();
+                      onSubmit={handleSendMessage}
+                      style={{
+                        marginTop: "auto",
+                        display: "flex",
+                        gap: "8px",
                       }}
                     >
                       <input
                         type="text"
-                        placeholder="Write your reply to the parent..."
                         value={messageText}
                         onChange={(event) =>
                           setMessageText(event.target.value)
                         }
+                        placeholder="Type a message..."
+                        disabled={isSending || !selectedThreadId}
+                        style={{
+                          flex: 1,
+                          padding: "10px 14px",
+                          border: "1px solid #d1d5db",
+                          borderRadius: "8px",
+                          fontSize: "14px",
+                        }}
                       />
-
                       <button
                         type="submit"
-                        disabled={!messageText.trim() || isSending}
+                        disabled={
+                          !messageText.trim() ||
+                          isSending ||
+                          !selectedThreadId
+                        }
+                        style={{
+                          padding: "10px 20px",
+                          background: "#059669",
+                          color: "#fff",
+                          border: "none",
+                          borderRadius: "8px",
+                          fontWeight: 600,
+                          cursor:
+                            !messageText.trim() ||
+                            isSending ||
+                            !selectedThreadId
+                              ? "not-allowed"
+                              : "pointer",
+                        }}
                       >
-                        {isSending ? "Sending..." : "Send Message ?"}
+                        {isSending ? "Sending..." : "Send Message"}
                       </button>
                     </form>
-                  </>
+                  </div>
                 ) : (
                   <div className="empty-state">
                     <h3>Select a conversation</h3>
-                    <p>Choose a parent conversation to view messages.</p>
+                    <p>
+                      Choose a parent conversation to view messages.
+                    </p>
                   </div>
                 )}
               </div>
-            </div>
-          )}
-        </section>
-          </>
+            )}
+          </section>
         ) : (
-          <>
-        {/* WELCOME BANNER */}
-        <section className="welcome-section">
-          <div>
-            <div className="welcome-label">TEACHER DASHBOARD</div>
-            <h1>
-              Welcome back, {profile?.full_name || "Teacher"}!
-            </h1>
-            <p>
-              Manage your teaching activities and stay connected
-              with parents through ParentConnect.
-            </p>
-
-            <button
-              type="button"
-              onClick={() => handleNavigation("Parent Messages")}
-            >
-              View Parent Messages 
-            </button>
-          </div>
-
-          <div className="welcome-decoration" aria-hidden="true">
-            <span></span>
-          </div>
-        </section>
-
-        {/* NOTIFICATIONS AND ERRORS */}
+          <section className="welcome-section">
+            <div>
+              <div className="welcome-label">TEACHER DASHBOARD</div>
+              <h1>
+                Welcome back, {profile?.full_name || "Teacher"}!
+              </h1>
+              <p>
+                Manage your teaching activities and stay connected with parents
+                through ParentConnect.
+              </p>
+              <button
+                type="button"
+                onClick={() => handleNavigation("Parent Messages")}
+              >
+                View Parent Messages
+              </button>
+            </div>
+            <div className="welcome-decoration" aria-hidden="true">
+              <span></span>
+            </div>
+          </section>
+        )}
         {navNotice && (
-          <div className="success-message" role="status">
-            {navNotice}
-          </div>
+          <div className="success-message" role="status">{navNotice}</div>
         )}
-
         {error && (
-          <div className="error-message" role="alert">
-            {error}
-          </div>
+          <div className="error-message" role="alert">{error}</div>
         )}
-
         {overviewError && (
           <div className="error-message" role="alert">
             Unable to load dashboard statistics: {overviewError}
           </div>
         )}
 
-        {/* DASHBOARD STATISTICS */}
-        <section>
-          <div className="card-heading">
-            <div>
-              <h3>Dashboard Overview</h3>
-              <p>A summary of your teaching and communication activities.</p>
-            </div>
-          </div>
 
-          <div
-            className="stats-grid"
-            style={{
-              gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-            }}
-          >
-            {statistics.map((stat) => (
-              <div className="stat-card" key={stat.label}>
-                <div className={`stat-icon ${stat.color}`}>
-                  {stat.icon}
-                </div>
-                <div className="stat-info">
-                  <h3>
-                    {loading && !overview ? "..." : stat.value}
-                  </h3>
-                  <p>{stat.label}</p>
-                  <small>{stat.description}</small>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* TEACHER PROFILE AND QUICK ACTIONS */}
-        <section className="dashboard-grid" style={{ marginTop: "25px" }}>
-          <div className="content-card">
-            <div className="card-heading">
-              <div>
-                <h3>Teacher Profile</h3>
-                <p>Your account information</p>
-              </div>
-              <span className="child-status">Active Account</span>
-            </div>
-
-            <div className="topbar-user" style={{ marginBottom: "20px" }}>
-              <div
-                className="avatar"
-                style={{ width: "55px", height: "55px", fontSize: "18px" }}
-              >
-                {teacherInitials}
-              </div>
-              <div>
-                <h4 style={{ fontSize: "15px" }}>
-                  {profile?.full_name || "Loading teacher..."}
-                </h4>
-                <p>Teacher</p>
-              </div>
-            </div>
-
-            <div className="contact-info">
-              <p>
-                <strong>Email address</strong>
-              </p>
-              <p>{profile?.email || "Loading..."}</p>
-              <p style={{ marginTop: "13px" }}>
-                <strong>Account type</strong>
-              </p>
-              <p>Teacher</p>
-            </div>
-          </div>
-
-          <div className="content-card">
-            <div className="card-heading">
-              <div>
-                <h3>Quick Actions</h3>
-                <p>Access your main activities</p>
-              </div>
-            </div>
-
-            <div className="quick-actions">
-              <button
-                type="button"
-                onClick={() => handleNavigation("Parent Messages")}
-              >
-                <span className="quick-action-icon purple-bg">✉</span>
-                <span>
-                  <strong>Parent Messages</strong>
-                  <small>Communicate with parents</small>
-                </span>
-                <span></span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleNavigation("My Classes")}
-              >
-                <span className="quick-action-icon blue-bg">▦</span>
-                <span>
-                  <strong>My Classes</strong>
-                  <small>View assigned classes</small>
-                </span>
-                <span></span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleNavigation("Attendance")}
-              >
-                <span className="quick-action-icon green-bg">✓</span>
-                <span>
-                  <strong>Attendance</strong>
-                  <small>Manage student attendance</small>
-                </span>
-                <span></span>
-              </button>
-            </div>
-          </div>
-        </section>
-
-
-
-          </>
-        )}
         {/* FOOTER */}
         <footer className="footer" style={{ width: "100%", minHeight: "90px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center", gap: "8px", padding: "16px", marginTop: "auto", background: "#172554", color: "#ffffff", fontSize: "18px", fontWeight: 600, boxSizing: "border-box" }}>
   <p style={{ margin: 0 }}>Name: ISHIMWE Valens | Reg Number: 223003261</p>

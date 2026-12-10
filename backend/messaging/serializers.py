@@ -53,6 +53,13 @@ class TeacherClassSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class StudentCreateSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Student
+        fields = ['full_name', 'admission_number', 'school_class']
+
+
 class MessageSerializer(serializers.ModelSerializer):
 
     sender_name = serializers.CharField(

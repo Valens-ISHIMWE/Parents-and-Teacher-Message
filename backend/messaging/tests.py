@@ -82,7 +82,7 @@ class MessagingAPITests(APITestCase):
         )
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(len(response.data['results']), 1)
 
     def test_empty_message_is_rejected(self):
         response = self.client.post(
