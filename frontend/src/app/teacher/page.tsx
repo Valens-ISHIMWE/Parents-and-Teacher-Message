@@ -248,6 +248,17 @@ const [reportError, setReportError] = useState("");
   const [newParentFullName, setNewParentFullName] = useState("");
   const [newParentEmail, setNewParentEmail] = useState("");
 
+  // Reset Parent Passwords states.
+  const [resettingPasswords, setResettingPasswords] = useState(false);
+  const [resetPasswordsError, setResetPasswordsError] = useState("");
+  const [resetPasswordsResults, setResetPasswordsResults] = useState<{
+    id: number;
+    full_name: string;
+    email: string;
+    default_password: string;
+  }[]>([]);
+  const [defaultPassword, setDefaultPassword] = useState("");
+
   // Edit Student states.
   const [editingStudent, setEditingStudent] = useState(false);
   const [editStudentError, setEditStudentError] = useState("");
@@ -796,6 +807,40 @@ const [editingAnnouncementId, setEditingAnnouncementId] = useState<number | null
       );
     } finally {
       setCreatingParent(false);
+    }
+  }
+
+  async function handleResetParentPasswords() {
+    setResettingPasswords(true);
+    setResetPasswordsError("");
+    setResetPasswordsResults([]);
+    setDefaultPassword("");
+
+    try {
+      const data = await apiRequest("/teacher/parents/reset-passwords/", {
+        method: "POST",
+      });
+
+      setDefaultPassword(data.default_password || "");
+      setResetPasswordsResults(data.parents || []);
+
+      if (data.errors && data.errors.length > 0) {
+        setResetPasswordsError(
+          `${data.failed} parent(s) could not be updated. Check details below.`
+        );
+      } else {
+        setCreateParentSuccess(
+          `Default passwords generated for ${data.total} parent(s).`
+        );
+      }
+    } catch (err) {
+      setResetPasswordsError(
+        err instanceof Error
+          ? err.message
+          : "Unable to reset parent passwords. Please try again."
+      );
+    } finally {
+      setResettingPasswords(false);
     }
   }
 
@@ -3070,10 +3115,174 @@ async function saveAcademicResult() {
                           </td>
                         </tr>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
+                  </tbody>
+                </table>
+              </div>
               )}
+
+              {/* Reset Parent Passwords */}
+              <div
+                style={{
+                  marginTop: "24px",
+                  padding: "20px",
+                  background: "#fffbeb",
+                  borderRadius: "10px",
+                  border: "1px solid #fde68a",
+                }}
+              >
+                <h3
+                  style={{
+                    marginBottom: "16px",
+                    fontSize: "18px",
+                    fontWeight: 600,
+                    color: "#713f12",
+                  }}
+                >
+                  Default Parent Passwords
+                </h3>
+                <p style={{ marginBottom: "16px", fontSize: "13px", color: "#713f12" }}>
+                  Generate a default password for all parents so they can log in
+                  using their email and this password.
+                </p>
+                {defaultPassword && (
+                  <div
+                    style={{
+                      padding: "12px",
+                      marginBottom: "16px",
+                      background: "#fef3c7",
+                      border: "1px solid #fcd34d",
+                      borderRadius: "8px",
+                      color: "#713f12",
+                      fontSize: "14px",
+                    }}
+                  >
+                    <strong>Default password:</strong>{" "}
+                    <code
+                      style={{
+                        fontWeight: 700,
+                        marginLeft: "6px",
+                        userSelect: "all",
+                      }}
+                    >
+                      {defaultPassword}
+                    </code>
+                    <span style={{ marginLeft: "10px", fontSize: "12px" }}>
+                      Share this with all parents.
+                    </span>
+                  </div>
+                )}
+                {resetPasswordsError && (
+                  <div
+                    role="alert"
+                    style={{
+                      padding: "12px",
+                      marginBottom: "16px",
+                      background: "#fef2f2",
+                      border: "1px solid #fecaca",
+                      borderRadius: "8px",
+                      color: "#991b1b",
+                      fontSize: "14px",
+                    }}
+                  >
+                    {resetPasswordsError}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={handleResetParentPasswords}
+                  disabled={resettingPasswords}
+                  style={{
+                    padding: "12px 24px",
+                    background: resettingPasswords
+                      ? "#94a3b8"
+                      : "#713f12",
+                    color: "#fff",
+                    border: "none",
+                    borderRadius: "8px",
+                    fontWeight: 600,
+                    fontSize: "14px",
+                    cursor: resettingPasswords ? "not-allowed" : "pointer",
+                    opacity: resettingPasswords ? 0.6 : 1,
+                  }}
+                >
+                  {resettingPasswords
+                    ? "Generating passwords..."
+                    : "Generate Default Passwords"}
+                </button>
+                {resetPasswordsResults.length > 0 && (
+                  <div style={{ marginTop: "16px" }}>
+                    <h4
+                      style={{
+                        marginBottom: "8px",
+                        fontSize: "14px",
+                        color: "#713f12",
+                      }}
+                    >
+                      Parents ({resetPasswordsResults.length})
+                    </h4>
+                    <div
+                      style={{
+                        maxHeight: "300px",
+                        overflowY: "auto",
+                        border: "1px solid #e5e7eb",
+                        borderRadius: "6px",
+                      }}
+                    >
+                      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                        <thead>
+                          <tr style={{ background: "#fef3c7" }}>
+                            <th
+                              style={{
+                                padding: "10px",
+                                textAlign: "left",
+                                fontSize: "12px",
+                                color: "#713f12",
+                              }}
+                            >
+                              Name
+                            </th>
+                            <th
+                              style={{
+                                padding: "10px",
+                                textAlign: "left",
+                                fontSize: "12px",
+                                color: "#713f12",
+                              }}
+                            >
+                              Email
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {resetPasswordsResults.map((parent) => (
+                            <tr key={parent.id}>
+                              <td
+                                style={{
+                                  padding: "10px",
+                                  borderBottom: "1px solid #e5e7eb",
+                                  fontSize: "13px",
+                                }}
+                              >
+                                {parent.full_name}
+                              </td>
+                              <td
+                                style={{
+                                  padding: "10px",
+                                  borderBottom: "1px solid #e5e7eb",
+                                  fontSize: "13px",
+                                  color: "#64748b",
+                                }}
+                              >
+                                {parent.email}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </section>
         ) : activeNav === "Parent Messages" ? (

@@ -14,6 +14,7 @@ from .views import (
     StudentCreateView,
     ParentCreateView,
     ParentListView,
+    ResetParentPasswordsView,
     EditStudentView,
     DeleteStudentView,
     SuspendStudentView,
@@ -128,6 +129,11 @@ path(
         'teacher/parents/',
         ParentListView.as_view(),
         name='parent-list'
+    ),
+    path(
+        'teacher/parents/reset-passwords/',
+        ResetParentPasswordsView.as_view(),
+        name='reset-parent-passwords'
     ),
     path(
         'teacher/students/<int:student_id>/edit/',

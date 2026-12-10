@@ -1003,6 +1003,113 @@ class ParentListView(APIView):
 
 
 # ==========================================
+# TEACHER: RESET PARENT PASSWORDS API
+# ==========================================
+
+class ResetParentPasswordsView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+
+        profile = get_user_profile(request)
+
+        if profile.role != 'teacher':
+            return Response(
+                {'error': 'Only teachers can reset parent passwords.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        supabase_url = os.getenv('SUPABASE_URL')
+        service_key = os.getenv('SUPABASE_SERVICE_KEY')
+
+        if not supabase_url or not service_key:
+            return Response(
+                {
+                    'error': (
+                        'Supabase Auth is not configured. '
+                        'Set SUPABASE_URL and SUPABASE_SERVICE_KEY.'
+                    )
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+        default_password = 'Parent123456'
+
+        parents = Profile.objects.filter(
+            role='parent'
+        ).order_by('full_name')
+
+        results = []
+        errors = []
+
+        for parent in parents:
+
+            admin_payload = json.dumps({
+                'email': parent.email,
+                'password': default_password,
+                'user_metadata': {'full_name': parent.full_name},
+                'email_confirm': True,
+            }).encode('utf-8')
+
+            # Try to update existing Auth user; if not found, create one.
+            admin_req = urllib.request.Request(
+                f"{supabase_url.rstrip('/')}/auth/v1/admin/users",
+                data=admin_payload,
+                headers={
+                    'apikey': service_key,
+                    'Authorization': f'Bearer {service_key}',
+                    'Content-Type': 'application/json',
+                },
+                method='POST',
+            )
+
+            try:
+                with urllib.request.urlopen(
+                    admin_req, timeout=10
+                ) as admin_response:
+                    admin_data = json.loads(
+                        admin_response.read().decode('utf-8')
+                    )
+                auth_user_id = admin_data.get('id')
+
+                # Link the Auth user to the Profile if not already linked.
+                if parent.supabase_uid != auth_user_id:
+                    parent.supabase_uid = auth_user_id
+                    parent.save(update_fields=['supabase_uid'])
+
+                results.append({
+                    'id': parent.id,
+                    'full_name': parent.full_name,
+                    'email': parent.email,
+                    'default_password': default_password,
+                    'supabase_uid': auth_user_id,
+                })
+
+            except urllib.error.HTTPError as admin_error:
+                error_details = admin_error.read().decode('utf-8')
+                errors.append({
+                    'id': parent.id,
+                    'email': parent.email,
+                    'error': f'HTTP {admin_error.code}: {error_details}',
+                })
+            except (urllib.error.URLError, TimeoutError):
+                errors.append({
+                    'id': parent.id,
+                    'email': parent.email,
+                    'error': 'Unable to contact Supabase Auth service.',
+                })
+
+        return Response({
+            'default_password': default_password,
+            'parents': results,
+            'errors': errors,
+            'total': len(results),
+            'failed': len(errors),
+        }, status=status.HTTP_200_OK)
+
+
+# ==========================================
 # TEACHER: ASSIGN PARENT TO STUDENT API
 # ==========================================
 
