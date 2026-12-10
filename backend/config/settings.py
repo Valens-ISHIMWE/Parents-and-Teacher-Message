@@ -150,7 +150,7 @@ CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
         'CORS_ALLOWED_ORIGINS',
-        'http://localhost:3000,https://parents-and-teacher-message.onrender.com'
+        'http://localhost:3000,https://parents-and-teacher-message.onrender.com,https://parents-and-teacher-messaging.vercel.app'
     ).split(',')
     if origin.strip()
 ]
@@ -159,7 +159,7 @@ CSRF_TRUSTED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
         'CSRF_TRUSTED_ORIGINS',
-        'https://parents-and-teacher-message.onrender.com'
+        'https://parents-and-teacher-message.onrender.com,https://parents-and-teacher-messaging.vercel.app'
     ).split(',')
     if origin.strip()
 ]
