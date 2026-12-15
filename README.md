@@ -1,188 +1,164 @@
 # Parent--Teacher Messaging Board
 
-Private, class-authorized communication between parents and teachers.
-
-Built for the Client--Server Technology assignment. See `SPEC.md` for the full
-specification and `AUDIT.md` for the Stage 1 audit of the existing application.
+Private, class-authorized messaging between parents and teachers (Client--Server Technology assignment). See `SPEC.md` for the full specification.
 
 ## Stack
 
 | Layer | Technology |
 |-------|------------|
-| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS |
-| Backend | Python Django 6.1, Django REST Framework |
+| Frontend | Next.js (React, TypeScript, Tailwind CSS) |
+| Backend | Python Django + Django REST Framework |
 | Database | Supabase-hosted PostgreSQL |
-| Authentication | Supabase Auth |
-| Realtime | Supabase Realtime (postgres_changes) |
+| Authentication | Supabase Auth (email/password) |
+| Realtime | Supabase Realtime (`postgres_changes`, participant-only via RLS) |
 | API | Authenticated REST API (`/api/`) between Next.js and Django |
+
+## What the system does (spec scope)
+
+- Private parent--teacher conversations, authorized by class.
+- Required data: `threads` and `messages` (PK/FK/NOT NULL, indexed) plus minimal supporting records for the authorization rule (profiles/roles, parent-student, class, teacher-class).
+- Parent creates a conversation only with a teacher assigned to their child's class (enforced server-side in Django on every relevant request).
+- Realtime new-message updates for open conversations (RLS ensures only participants receive events).
+- Analytics: `GET /api/analytics/average-response-time/` (first reply from the other participant; excludes same-sender/unreplied).
+
+Out of scope by design: attendance, grades, fees, announcements, file uploads, and other school-management modules.
 
 ## Repository layout
 
 ```
-backend/            Django project (config/ + messaging app)
-  config/settings.py
-  messaging/models.py        Profile, SchoolClass, Student, ParentStudent,
-                             TeacherClass, Thread, Message (+ out-of-scope modules)
-  messaging/views.py         REST API views incl. average-response-time analytics
-  messaging/authentication.py Supabase JWT validation + server-side role resolution
-  messaging/sql/001_rls_and_realtime.sql   RLS + Realtime security (apply in Supabase)
-  messaging/migrations/      Django migrations
-  tests.py                   API acceptance tests
-frontend/            Next.js application
-  src/app/login/           Sign-in page
-  src/app/signup/          Sign-up page (created)
-  src/app/parent/          Parent dashboard + messaging
-  src/app/teacher/         Teacher dashboard + messaging
-  src/app/conversations/new/   Conversation creation form (created)
-  src/app/reset-password/  Password reset
-  src/lib/supabase.ts      Supabase client
-  src/lib/api.ts           Authenticated API helper (sends Supabase access token)
+backend/
+  config/                 Django settings/urls
+  messaging/
+    models.py             Profile, SchoolClass, Student, ParentStudent, TeacherClass, Thread, Message
+    views.py              Auth/profile + threads/messages/analytics + parent students
+    authentication.py     Supabase JWT validation + server-side role resolution
+    admin.py              Admin provisioning for parents/teachers/classes/links
+    urls.py               /api/ routes
+    sql/001_rls_and_realtime.sql  RLS + Realtime policies (run in Supabase SQL editor)
+    tests.py              API/authorization/validation tests
+  .env.example
+frontend/
+  src/app/
+    page.tsx              Public welcome screen
+    login/, signup/, reset-password/
+    parent/               Parent conversation list + chat
+    teacher/              Teacher conversation list + chat
+    conversations/new/    Create conversation (parent, class-authorized)
+    admin/                Admin entry page (links to Django admin)
+  src/lib/                Supabase client + authenticated API helper
 ```
 
-## Mandatory coverage (per SPEC.md)
+## Setup
 
-- `threads` / `messages` tables: PK, FK, NOT NULL, indexes, sample data.
-- Server-side parent → child → class → teacher authorisation on thread create and on every thread/message access.
-- Django validates the Supabase access token (signature/issuer/expiry/audience via Supabase) and resolves the authoritative role from `Profile.role` — never from the browser.
-- GET/POST/PATCH/DELETE endpoints under `/api/`.
-- `400` for invalid input, `404` for missing records, `401` unauthenticated, `403` unauthorised.
-- `GET /api/analytics/average-response-time/` — average response time per SPEC §7.3.
-- Client pages: conversation list, create-conversation form, chat detail, login, sign-up.
-- Loading / empty / error / success states.
-- Realtime new-message updates with participant-only Realtime delivery (RLS).
+### 1. Prerequisites
+- Python 3.11+ and Node.js 18+
+- A Supabase project (PostgreSQL + Auth)
 
-## Configuration
+### 2. Environment variables
 
-Copy the example files and fill in real values (never commit real secrets):
+Create `backend/.env` (see `backend/.env.example`):
 
-```
-cp backend/.env.example backend/.env
-cp frontend/.env.local.example frontend/.env.local   # or create frontend/.env.local
-```
+```env
+DB_NAME=postgres
+DB_USER=<supabase_db_user>
+DB_PASSWORD=<supabase_db_password>
+DB_HOST=<supabase_pooler_host>
+DB_PORT=6543
 
-Required backend variables:
-- `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` — Supabase PostgreSQL.
-- `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` — for token validation.
-- `DJANGO_SECRET_KEY`, `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`.
+SUPABASE_URL=https://<project>.supabase.co
+SUPABASE_PUBLISHABLE_KEY=<publishable_key>
+SUPABASE_SERVICE_KEY=<service_role_key>   # required for admin-created accounts
 
-Required frontend variables:
-- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-
-Set `CORS_ALLOWED_ORIGINS` to your deployed frontend origin(s). Use HTTPS in production.
-
-## Database
-
-Migrations are in `backend/messaging/migrations/`. Apply them against the Supabase
-PostgreSQL database:
-
-```
-cd backend
-python manage.py migrate
+DJANGO_SECRET_KEY=<strong-random-secret>
+DEBUG=True
+ALLOWED_HOSTS=localhost,127.0.0.1
+CORS_ALLOWED_ORIGINS=http://localhost:3000
+CSRF_TRUSTED_ORIGINS=http://localhost:3000
 ```
 
-Seed data is expected to provide at least 10 valid rows across `threads` and
-`messages` with valid parent/child/class/teacher relationships. See
-`backend/seed_secondary_data.py` for the class/student seeding pattern.
+Create `frontend/.env.local`:
 
-### Row Level Security and Realtime
-
-Apply `backend/messaging/sql/001_rls_and_realtime.sql` in the Supabase SQL
-Editor. This enables RLS on `messaging_thread` and `messaging_message` so that
-only conversation participants can read them, and Realtime only delivers
-new-message events to participants.
-
-The Django database role must be allowed to write (it connects server-side, so
-`auth.uid()` is null). Grant it bypass:
-
-```
-ALTER ROLE "<DJANGO_DB_USER>" BYPASSRLS;
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable_key>
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000/api
 ```
 
-Replace `<DJANGO_DB_USER>` with your `DB_USER` value. Test the Django write path
-after applying RLS.
+Never commit real secrets. The service-role key must never be exposed to the browser.
 
-## Running locally
+### 3. Backend
 
-Backend:
-```
+```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\activate        # Windows
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser   # Django admin login
 python manage.py runserver
 ```
 
-Frontend:
-```
+### 4. Database security (Supabase)
+
+Run `backend/messaging/sql/001_rls_and_realtime.sql` in the Supabase SQL Editor to enable participant-only RLS/Realtime on `messaging_thread` and `messaging_message`. The Django DB role must be able to write server-side (grant `BYPASSRLS` to your `DB_USER` or equivalent) because server connections do not carry a Supabase end-user JWT.
+
+### 5. Frontend
+
+```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. The API runs on `http://localhost:8000/api/`.
-Set `CORS_ALLOWED_ORIGINS=http://localhost:3000`.
+Open `http://localhost:3000`.
 
-## Authentication and roles
+## Accounts and roles (important)
 
-- Sign up at `/signup`. The account is registered in Supabase Auth and a Django
-  `Profile` is created with role `parent`.
-- Sign in at `/login`. Parents are redirected to `/parent`; teachers to `/teacher`.
-- Teacher accounts are provisioned by a school administrator (role set to
-  `teacher` through the Django admin or a secure server process). The teacher
-  role cannot be self-selected during sign-up.
-- Every protected request sends the Supabase access token as `Authorization:
-  Bearer <token>`; Django validates it and resolves the role server-side.
+There are two app roles: `parent` and `teacher`. Roles are resolved server-side from `Profile.role` (never trusted from the browser).
 
-## Conversation creation
+- **Admin (school administrator):** sign in at `/admin/` (Django admin). The `/admin` page in the frontend links there.
+  - Can create **parent** and **teacher** accounts (Profiles), classes, students, parent-student links, and teacher-class assignments.
+  - When creating a Profile in admin, set an initial password (leave Supabase UID blank) — the system creates the Supabase Auth user automatically (requires `SUPABASE_SERVICE_KEY`). The person signs in with that email and that password.
+  - If the service key is not configured, create the Supabase Auth user manually and paste its UID into the profile.
+- **Parents:** may self-register at `/signup` (role is forced to `parent`). They sign in with the email and password they set during creation. A parent can only message teachers assigned to their child's class and must be linked to a child by an admin.
+- **Teachers:** provisioned by admin only (no self-signup as teacher). They sign in with the email and password set by the admin.
 
-A parent opens `/conversations/new`, selects one of their linked children, then
-chooses a teacher assigned to that child's class, enters a subject and optional
-initial message, and submits. Django re-checks parent/child/class/teacher
-authorisation before creating the thread. The thread and first message appear in
-the conversation list and chat view.
+No default accounts are created by the application.
 
-## Testing
+## Main API endpoints (authenticated)
 
-Backend tests:
-```
+| Method | Endpoint | Purpose |
+|--------|----------|---------|
+| GET | `/api/profile/me/` | Current user profile/role |
+| POST | `/api/auth/register/` | Register parent profile after Supabase sign-up |
+| GET | `/api/parent/students/` | Parent's linked children + eligible class teachers |
+| GET/POST | `/api/threads/` | List/create conversations (parent create is class-authorized) |
+| GET | `/api/threads/{id}/` | Thread detail (participant only) |
+| GET/POST | `/api/threads/{id}/messages/` | List/send messages (participant only, sender = auth user) |
+| GET | `/api/messages/{id}/` | Message detail (participant only) |
+| GET | `/api/analytics/average-response-time/` | Average response time (scoped to the user) |
+
+Error behavior: `400` invalid input, `401` unauthenticated, `403` forbidden, `404` missing/not accessible.
+
+## Running tests
+
+```bash
 cd backend
-.venv\Scripts\python manage.py test
+python manage.py check --settings=config.test_settings
+python manage.py test --settings=config.test_settings
 ```
 
-These require a reachable Supabase PostgreSQL database (see `backend/.env`).
-To run the API logic tests offline without a live database, a temporary
-SQLite test settings module is provided:
-```
-.venv\Scripts\python manage.py test --settings=config.test_settings
-```
-This validates authorization, status codes, and validation behaviour, but not
-the live Supabase database or RLS.
+Tests cover authentication/role resolution assumptions, class-based authorization, validation (400), not-found/access (404), and average-response-time calculation.
 
-Static checks:
-```
-.venv\Scripts\python manage.py check
-.venv\Scripts\python manage.py makemigrations --check --dry-run
-```
+## Manual acceptance checklist (run against a configured Supabase env)
 
-Frontend typecheck/lint:
-```
-cd frontend
-npx tsc --noEmit
-npm run lint
-```
+- Parent/teacher sign-in works; invalid/expired token rejected.
+- Parent sees only own conversations; teacher sees only own conversations.
+- Parent can create a thread only for a teacher assigned to their child's class; unrelated teacher is rejected.
+- Non-participant cannot read/send messages (no data leak).
+- New message appears in the other participant's open chat without refresh; no duplicates.
+- `GET /api/analytics/average-response-time/` returns the documented average.
+- Admin can create parent/teacher accounts and link class/student/teacher relationships.
 
-## Acceptance testing
-
-See `ACCEPTANCE_TESTS.md` for the recorded acceptance-test steps and results.
-Note: live end-to-end tests against Supabase could not be executed in this
-environment because the remote database host is not reachable from here; those
-items are recorded as "not executable — verify against live Supabase".
-
-## Security
-
-- Secrets live in environment variables only. `.env` / `.env.local` are gitignored
-  and must never be committed.
-- The Supabase service-role key is never exposed to the browser.
-- Authorization is enforced in Django for every protected request; the frontend
-  never decides access.
-- Role is resolved from `Profile.role`, never trusted from the client.
+See `ACCEPTANCE_TESTS.md` for the test record.
