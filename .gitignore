@@ -35,3 +35,6 @@ Thumbs.db
 *.backup
 *.bak
 *.before-*
+
+# Markdown files (kept locally, not tracked)
+*.md
