@@ -1,1862 +1,409 @@
-"use client";
+import Link from "next/link";
+import BrandLogo, { BrandMark } from "@/components/BrandLogo";
 
-import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/lib/supabase";
-import { apiRequest } from "@/lib/api";
+const highlights = [
+  {
+    title: "Private by default",
+    text: "Only the parent and the assigned teacher in a conversation can read or send messages.",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">
+        <path d="M7 10V7.8a5 5 0 0 1 10 0V10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        <rect x="5" y="10" width="14" height="10" rx="2.5" stroke="currentColor" strokeWidth="1.8" />
+      </svg>
+    ),
+    tone: "bg-emerald-50 text-emerald-700 ring-emerald-100",
+  },
+  {
+    title: "Class-authorized",
+    text: "Parents can only contact teachers assigned to their child’s class.",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">
+        <path d="m9 12 2 2 4-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M12 3 19 6v5c0 5-3 7.5-7 9-4-1.5-7-4-7-9V6l7-3Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      </svg>
+    ),
+    tone: "bg-blue-50 text-blue-700 ring-blue-100",
+  },
+  {
+    title: "Simple & real-time",
+    text: "A focused inbox and chat view, with new messages appearing as they arrive.",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      </svg>
+    ),
+    tone: "bg-amber-50 text-amber-700 ring-amber-100",
+  },
+];
 
-type Profile = {
-  id: number;
-  full_name: string;
-  email: string;
-  role: "parent" | "teacher";
-};
-
-type ParentStudent = {
-  id: number;
-  full_name: string;
-  admission_number: string;
-  school_class: {
-    id: number;
-    name: string;
-    academic_year: string;
-  };
-  class_teachers: {
-    id: number;
-    full_name: string;
-  }[];
-};
-
-type ParentAttendanceSummary = {
-  student_id: number;
-  full_name: string;
-  admission_number: string;
-  total_days: number;
-  present_count: number;
-  absent_count: number;
-  late_count: number;
-  attendance_percentage: number;
-  latest_attendance: {
-    date: string;
-    status: string;
-  } | null;
-  records: {
-    id: number;
-    date: string;
-    status: string;
-    marked_by: string;
-  }[];
-};
-
-type ParentAcademicResult = {
-  id: number;
-  student_id: number;
-  student_name: string;
-  admission_number: string;
-  class_id: number;
-  class_name: string;
-  subject: string;
-  academic_year: string;
-  term: string;
-  assignment_marks: number;
-  test_marks: number;
-  examination_marks: number;
-  total_marks: number;
-  percentage: number;
-  grade: string;
-  entered_by: string;
-  updated_at: string;
-};
-
-
-type ParentNotification = {
-  id: number;
-  title: string;
-  message: string;
-  notification_type: "attendance" | "academic_result" | "message";
-  is_read: boolean;
-  created_at: string;
-  student_name: string | null;
-  student_id: number | null;
-};
-
-type ApiMessage = {
-  id: number;
-  thread: number;
-  sender: number;
-  sender_name: string;
-  body: string;
-  created_at: string;
-};
-
-type ApiThread = {
-  id: number;
-  parent: number;
-  parent_name: string;
-  teacher: number;
-  teacher_name: string;
-  student: number;
-  student_name: string;
-  subject: string;
-  messages: ApiMessage[];
-  updated_at: string;
-};
-
-type Conversation = {
-  id: number;
-  name: string;
-  role: string;
-  subject: string;
-  message: string;
-  time: string;
-  initials: string;
-  color: string;
-  unread: number;
-};
-
-type Message = {
-  sender: "parent" | "teacher";
-  text: string;
-  time: string;
-};
-
-function formatTime(dateString: string) {
-  if (!dateString) return "";
-
-  return new Date(dateString).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+const steps = [
+  { label: "01", title: "Sign in", text: "Parents and teachers use their registered email and password." },
+  { label: "02", title: "Choose the right contact", text: "Parents see only teachers assigned to their child’s class." },
+  { label: "03", title: "Message with confidence", text: "Keep school communication clear, private, and in one place." },
+];
 
 export default function Home() {
-  const [activePage, setActivePage] = useState("Dashboard");
-  const [search, setSearch] = useState("");
-  const [selectedConversation, setSelectedConversation] = useState(0);
-  const [messageText, setMessageText] = useState("");
-
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [children, setChildren] = useState<ParentStudent[]>([]);
-  const [attendanceSummaries, setAttendanceSummaries] = useState<ParentAttendanceSummary[]>([]);
-  const [academicResults, setAcademicResults] = useState<ParentAcademicResult[]>([]);
-  const [notifications, setNotifications] = useState<ParentNotification[]>([]);
-  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
-  const [isNotificationOpen, setIsNotificationOpen] = useState(false);
-  const [notificationError, setNotificationError] = useState("");
-  const [selectedAcademicTerm, setSelectedAcademicTerm] = useState("All Terms");
-  const [selectedAttendanceFilter, setSelectedAttendanceFilter] = useState("All Records");
-  const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [chatMessages, setChatMessages] = useState<Message[][]>([]);
-
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const [isSending, setIsSending] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-
-  const sendingRef = useRef(false);
-
-
-  async function markNotificationAsRead(notificationId: number) {
-    try {
-      await apiRequest(
-        `/parent/notifications/${notificationId}/read/`,
-        { method: "PATCH" }
-      );
-
-      setNotifications((previous) =>
-        previous.map((notification) =>
-          notification.id === notificationId
-            ? { ...notification, is_read: true }
-            : notification
-        )
-      );
-
-      setUnreadNotificationCount((previous) =>
-        Math.max(0, previous - 1)
-      );
-
-    } catch (readError) {
-      console.error("Unable to mark notification as read:", readError);
-      setNotificationError("Unable to update notification. Please try again.");
-    }
-  }
-
-  async function loadNotifications() {
-    try {
-      setNotificationError("");
-
-      const data = await apiRequest("/parent/notifications/");
-
-      const result = data as {
-        unread_count: number;
-        notifications: ParentNotification[];
-      };
-
-      setNotifications(result.notifications ?? []);
-      setUnreadNotificationCount(result.unread_count ?? 0);
-
-    } catch (notificationLoadError) {
-      console.error("Unable to load notifications:", notificationLoadError);
-      setNotificationError(notificationLoadError instanceof Error ? notificationLoadError.message : String(notificationLoadError));
-    }
-  }
-
-
-  const firstChild = children[0];
-
-  const childInitials = firstChild
-    ? firstChild.full_name
-        .split(" ")
-        .map((part) => part[0])
-        .slice(0, 2)
-        .join("")
-        .toUpperCase()
-    : "--";
-
-  const classTeacherName =
-    firstChild?.class_teachers?.[0]?.full_name ??
-    "No class teacher assigned";
-
-  const firstChildAttendance = attendanceSummaries.find(
-    (item) => item.student_id === firstChild?.id
-  );
-
-  // Filter and organize the child's attendance history.
-  const filteredAttendanceRecords = (
-    firstChildAttendance?.records ?? []
-  )
-    .filter(
-      (record) =>
-        selectedAttendanceFilter === "All Records" ||
-        record.status.toLowerCase() ===
-          selectedAttendanceFilter.toLowerCase()
-    )
-    .sort((a, b) => b.date.localeCompare(a.date));
-  const firstChildAcademicResults = academicResults.filter(
-    (item) => item.student_id === firstChild?.id
-  );
-
-  const filteredAcademicResults = firstChildAcademicResults.filter(
-    (result) =>
-      selectedAcademicTerm === "All Terms" ||
-      result.term === selectedAcademicTerm
-  );
-
-  // Calculate overall academic performance.
-  const overallAcademicAverage =
-    firstChildAcademicResults.length > 0
-      ? firstChildAcademicResults.reduce(
-          (sum, result) => sum + Number(result.total_marks),
-          0
-        ) / firstChildAcademicResults.length
-      : 0;
-
-  // Identify the best and lowest-performing results.
-  const bestAcademicResult =
-    firstChildAcademicResults.length > 0
-      ? [...firstChildAcademicResults].sort(
-          (a, b) => Number(b.total_marks) - Number(a.total_marks)
-        )[0]
-      : null;
-
-  const lowestAcademicResult =
-    firstChildAcademicResults.length > 0
-      ? [...firstChildAcademicResults].sort(
-          (a, b) => Number(a.total_marks) - Number(b.total_marks)
-        )[0]
-      : null;
-
-  // Count different subjects assessed.
-  const totalSubjectsAssessed = new Set(
-    firstChildAcademicResults.map((result) => result.subject)
-  ).size;
-
-  // Calculate average performance for each academic term.
-  const termPerformance = ["Term 1", "Term 2", "Term 3"].map((term) => {
-    const termResults = firstChildAcademicResults.filter(
-      (result) => result.term === term
-    );
-
-    const average =
-      termResults.length > 0
-        ? termResults.reduce(
-            (sum, result) => sum + Number(result.total_marks),
-            0
-          ) / termResults.length
-        : 0;
-
-    return {
-      term,
-      average,
-      totalResults: termResults.length
-    };
-  });
-
-  // Load the logged-in user's profile and conversations.
-  useEffect(() => {
-    let active = true;
-
-    async function loadDashboard() {
-      try {
-        setError("");
-
-        const [profileData, threadsData] = await Promise.all([
-          apiRequest("/profile/me/"),
-          apiRequest("/threads/"),
-        ]);
-
-        if (!active) return;
-
-        const userProfile = profileData as Profile;
-        const threads = threadsData as ApiThread[];
-
-        setProfile(userProfile);
-
-        // Load notifications for the logged-in parent.
-        if (userProfile.role === "parent") {
-          await loadNotifications();
-        } else {
-          setNotifications([]);
-          setUnreadNotificationCount(0);
-        }
-
-        // Load children linked to the logged-in parent.
-        if (userProfile.role === "parent") {
-          try {
-            const childrenData = await apiRequest("/parent/students/");
-
-            if (!active) return;
-
-            const result = childrenData as {
-              students?: ParentStudent[];
-            };
-
-            setChildren(result.students ?? []);
-          } catch (childError) {
-            console.error("Unable to load children:", childError);
-            setChildren([]);
-          }
-        } else {
-          setChildren([]);
-          setAttendanceSummaries([]);
-        }
-
-        // Load actual attendance records for the parent's children.
-        if (userProfile.role === "parent") {
-          try {
-            const attendanceData = await apiRequest("/parent/attendance/");
-
-            if (!active) return;
-
-            const result = attendanceData as {
-              children?: ParentAttendanceSummary[];
-            };
-
-            setAttendanceSummaries(result.children ?? []);
-          } catch (attendanceError) {
-            console.error("Unable to load attendance:", attendanceError);
-            setAttendanceSummaries([]);
-          }
-        }
-
-        // Load academic results for the parent's linked children.
-        if (userProfile.role === "parent") {
-          try {
-            const academicData = await apiRequest("/parent/academic-results/");
-
-            if (!active) return;
-
-            const result = academicData as {
-              total_results?: number;
-              results?: ParentAcademicResult[];
-            };
-
-            setAcademicResults(result.results ?? []);
-          } catch (academicError) {
-            console.error("Unable to load academic results:", academicError);
-            setAcademicResults([]);
-          }
-        } else {
-          setAcademicResults([]);
-        }
-        const mappedConversations: Conversation[] = threads.map(
-          (thread, index) => {
-            const lastMessage =
-              thread.messages?.[thread.messages.length - 1];
-
-            const otherPerson =
-              userProfile.role === "parent"
-                ? thread.teacher_name
-                : thread.parent_name;
-
-            return {
-              id: thread.id,
-              name: otherPerson,
-              role: userProfile.role === "parent" ? "Teacher" : "Parent",
-              subject: thread.subject,
-              message: lastMessage?.body ?? "No messages yet",
-              time: formatTime(thread.updated_at),
-              initials: otherPerson
-                .split(" ")
-                .map((part: string) => part[0])
-                .slice(0, 2)
-                .join("")
-                .toUpperCase(),
-              color: ["purple", "blue", "orange"][index % 3],
-              unread: 0,
-            };
-          }
-        );
-
-        const mappedMessages: Message[][] = threads.map((thread) =>
-          (thread.messages ?? []).map((message) => ({
-            sender:
-              message.sender === userProfile.id
-                ? userProfile.role
-                : userProfile.role === "parent"
-                  ? "teacher"
-                  : "parent",
-            text: message.body,
-            time: formatTime(message.created_at),
-          }))
-        );
-
-        setConversations(mappedConversations);
-        setChatMessages(mappedMessages);
-        setSelectedConversation(0);
-      } catch (err) {
-        if (active) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Unable to load dashboard data."
-          );
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    }
-
-    loadDashboard();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const filteredConversations = conversations.filter((conversation) =>
-    `${conversation.name} ${conversation.subject}`
-      .toLowerCase()
-      .includes(search.toLowerCase())
-  );
-
-  const currentConversation = conversations[selectedConversation];
-
-  // Listen for new messages in the selected conversation.
-  useEffect(() => {
-    if (!currentConversation || !profile) return;
-
-    const threadId = currentConversation.id;
-
-    const channel = supabase
-      .channel(`parent-thread-${threadId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "messaging_message",
-          filter: `thread_id=eq.${threadId}`,
-        },
-        async () => {
-          try {
-            const messagesData = await apiRequest(
-              `/threads/${threadId}/messages/`
-            );
-
-            const updatedMessages: Message[] = (
-              messagesData as ApiMessage[]
-            ).map((message) => ({
-              sender:
-                message.sender === profile.id
-                  ? profile.role
-                  : profile.role === "parent"
-                    ? "teacher"
-                    : "parent",
-              text: message.body,
-              time: formatTime(message.created_at),
-            }));
-
-            setChatMessages((previousMessages) =>
-              previousMessages.map((messages, index) =>
-                index === selectedConversation
-                  ? updatedMessages
-                  : messages
-              )
-            );
-
-            const lastMessage =
-              updatedMessages[updatedMessages.length - 1];
-
-            if (lastMessage) {
-              setConversations((previous) =>
-                previous.map((conversation) =>
-                  conversation.id === threadId
-                    ? {
-                        ...conversation,
-                        message: lastMessage.text,
-                        time: lastMessage.time,
-                      }
-                    : conversation
-                )
-              );
-            }
-          } catch (err) {
-            console.error(
-              "Unable to refresh parent messages:",
-              err
-            );
-          }
-        }
-      )
-      .subscribe((status) => {
-        console.log("Parent Realtime status:", status);
-      });
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [
-    currentConversation?.id,
-    selectedConversation,
-    profile?.id,
-    profile?.role,
-  ]);
-
-  // Send a message and save it through the Django API.
-  async function sendMessage() {
-    if (
-      !messageText.trim() ||
-      !currentConversation ||
-      sendingRef.current
-    ) {
-      return;
-    }
-
-    sendingRef.current = true;
-    setIsSending(true);
-
-    try {
-      setError("");
-
-      const savedMessage = await apiRequest(
-        `/threads/${currentConversation.id}/messages/`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            body: messageText.trim(),
-          }),
-        }
-      );
-
-      const newMessage: Message = {
-        sender: profile?.role ?? "parent",
-        text: savedMessage.body,
-        time: formatTime(savedMessage.created_at),
-      };
-
-      setChatMessages((previousMessages) =>
-        previousMessages.map((messages, index) =>
-          index === selectedConversation
-            ? [...messages, newMessage]
-            : messages
-        )
-      );
-
-      setConversations((previous) =>
-        previous.map((conversation, index) =>
-          index === selectedConversation
-            ? {
-                ...conversation,
-                message: savedMessage.body,
-                time: newMessage.time,
-              }
-            : conversation
-        )
-      );
-
-      setMessageText("");
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to send message."
-      );
-    } finally {
-      sendingRef.current = false;
-      setIsSending(false);
-    }
-  }
-
-  // Handle parent logout.
-  async function handleLogout() {
-    if (isLoggingOut) return;
-
-    setIsLoggingOut(true);
-    setError("");
-
-    try {
-      const { error: logoutError } = await supabase.auth.signOut();
-
-      if (logoutError) {
-        throw logoutError;
-      }
-
-      window.location.href = "/login";
-    } catch (err) {
-      console.error("Logout failed:", err);
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to log out. Please try again."
-      );
-
-      setIsLoggingOut(false);
-    }
-  }
-
-  function openConversation(id: number) {
-    const index = conversations.findIndex(
-      (conversation) => conversation.id === id
-    );
-
-    if (index !== -1) {
-      setSelectedConversation(index);
-      setActivePage("Messages");
-    }
-  }
-
-  const navigation = [
-    { name: "Dashboard", icon: "▦" },
-    { name: "Messages", icon: "✉" },
-    { name: "Teachers", icon: "♙" },
-    { name: "Students", icon: "♧" },
-    { name: "Settings", icon: "⚙" },
-  ];
-
-  const displayName = profile?.full_name || "ParentConnect User";
-  const firstName = displayName.split(" ")[0];
-
-  const totalMessages = chatMessages.reduce(
-    (total, messages) => total + messages.length,
-    0
-  );
-
   return (
-    <main className="dashboard">
+    <div className="relative min-h-[100svh] overflow-x-clip bg-[#f4f7fb] text-slate-900">
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute inset-0 bg-[radial-gradient(rgba(30,64,175,0.06)_1px,transparent_1px)] [background-size:24px_24px]" />
+      </div>
+      <header className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/85 shadow-[0_1px_12px_-6px_rgba(15,23,42,0.15)] backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <Link href="/" className="flex items-center">
+            <BrandLogo size="md" />
+          </Link>
 
-      {/* SIDEBAR */}
-      <aside className="sidebar">
+          <nav className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex" aria-label="Primary">
+            <a href="#features" className="transition hover:text-slate-900">Features</a>
+            <a href="#how-it-works" className="transition hover:text-slate-900">How it works</a>
+            <Link href="/admin" className="transition hover:text-slate-900">Admin</Link>
+          </nav>
 
-        <div className="brand">
-          <div className="brand-icon">P</div>
-
-          <div>
-            <h2>ParentConnect</h2>
-            <p>Communication Portal</p>
-          </div>
-        </div>
-
-        <div className="profile">
-          <div className="avatar parent-avatar">
-            {displayName
-              .split(" ")
-              .map((part) => part[0])
-              .slice(0, 2)
-              .join("")
-              .toUpperCase()}
-          </div>
-
-          <div>
-            <h3>{displayName}</h3>
-            <p>{profile?.role || "User"} Account</p>
-          </div>
-        </div>
-
-        <p className="menu-label">MAIN MENU</p>
-
-        <nav className="navigation">
-          {navigation.map((item) => (
-            <button
-              key={item.name}
-              onClick={() => setActivePage(item.name)}
-              className={`nav-item ${
-                activePage === item.name ? "active" : ""
-              }`}
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              href="/login"
+              className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 sm:inline-flex"
             >
-              <span className="nav-icon">{item.icon}</span>
-
-              {item.name}
-
-              {item.name === "Messages" &&
-                conversations.length > 0 && (
-                  <span className="nav-badge">
-                    {conversations.length}
-                  </span>
-                )}
-            </button>
-          ))}
-        </nav>
-
-        <div className="sidebar-bottom">
-
-          <button
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            className="w-full mb-4 rounded-lg border border-red-200 px-4 py-3 text-left font-medium text-red-600 hover:bg-red-50 transition disabled:cursor-not-allowed disabled:opacity-60 logout-button"
-          >
-            {isLoggingOut ? "Logging out..." : "Logout"}
-          </button>
-
-          <div className="help-card">
-            <h3>Need Help?</h3>
-
-            <p>
-              Contact our support team if you need assistance.
-            </p>
-
-            <button onClick={() => setActivePage("Settings")}>
-              Get Support
-            </button>
-          </div>
-
-          <p className="version">ParentConnect v1.0</p>
-
-        </div>
-      </aside>
-
-      {/* MAIN CONTENT */}
-      <section className="main-content">
-
-        <header className="topbar">
-
-          <div>
-            <p className="breadcrumb">
-              ParentConnect / {activePage}
-            </p>
-
-            <h2>{activePage}</h2>
-          </div>
-
-          <div className="topbar-right">
-
-            <button
-              className="notification-button"
-              aria-label="Notifications"
-              aria-expanded={isNotificationOpen}
-              onClick={() => {
-                setIsNotificationOpen((open) => !open);
-                if (!isNotificationOpen) {
-                  void loadNotifications();
-                }
-              }}
+              Sign in
+            </Link>
+            <Link
+              href="/signup"
+              className="inline-flex items-center justify-center rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-900/10 transition hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-100"
             >
-              Notifications
-              {unreadNotificationCount > 0 && (
-                <span className="notification-badge">
-                  {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
-                </span>
-              )}
-            </button>
-
-            {isNotificationOpen && (
-              <div className="notification-panel">
-                <div className="notification-panel-header">
-                  <div>
-                    <h3>Notifications</h3>
-                    <p>{unreadNotificationCount} unread notifications</p>
-                  </div>
-                  <button
-                    className="notification-close"
-                    onClick={() => setIsNotificationOpen(false)}
-                  >
-                    Close
-                  </button>
-                </div>
-
-                {notificationError && (
-                  <p className="notification-error" role="alert">
-                    {notificationError}
-                  </p>
-                )}
-
-                {notifications.length === 0 ? (
-                  <div className="notification-empty">
-                    <p>No notifications yet.</p>
-                  </div>
-                ) : (
-                  <div className="notification-list">
-                    {notifications.map((notification) => (
-                      <article
-                        key={notification.id}
-                        className={`notification-item ${
-                          notification.is_read ? "read" : "unread"
-                        }`}
-                      >
-                        <span className={`notification-type ${notification.notification_type}`}>
-                          {notification.notification_type === "attendance"
-                            ? "Attendance"
-                            : notification.notification_type === "academic_result"
-                              ? "Academic Results"
-                              : "Message"}
-                        </span>
-
-                        <h4>{notification.title}</h4>
-                        <p>{notification.message}</p>
-
-                        {notification.student_name && (
-                          <small>Student: {notification.student_name}</small>
-                        )}
-
-                        <small>
-                          {new Date(notification.created_at).toLocaleString([], {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          })}
-                        </small>
-
-                        {!notification.is_read && (
-                          <button
-                            className="mark-notification-read"
-                            onClick={() =>
-                              void markNotificationAsRead(notification.id)
-                            }
-                          >
-                            Mark as Read
-                          </button>
-                        )}
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="topbar-user">
-
-              <div className="avatar parent-avatar">
-                {displayName
-                  .split(" ")
-                  .map((part) => part[0])
-                  .slice(0, 2)
-                  .join("")
-                  .toUpperCase()}
-              </div>
-
-              <div>
-                <h4>{displayName}</h4>
-                <p>{profile?.role || "User"}</p>
-              </div>
-
-            </div>
+              Get started
+            </Link>
           </div>
-        </header>
+        </div>
+      </header>
 
-        {error && (
-          <p className="empty-message" role="alert">
-            {error}
-          </p>
-        )}
+      <main className="relative">
+        <section className="relative isolate overflow-hidden">
+          <div className="pointer-events-none absolute inset-0 -z-10">
+            <div className="absolute inset-0 bg-[url('/images/hero-classroom.webp')] bg-cover bg-[center_30%]" />
+            <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(244,247,251,0.94)_0%,rgba(244,247,251,0.82)_34%,rgba(244,247,251,0.30)_60%,rgba(244,247,251,0.05)_100%)]" />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(234,242,255,0.30)_0%,rgba(244,247,251,0)_40%,rgba(244,247,251,0.15)_80%,rgba(244,247,251,0.95)_100%)]" />
+            <div className="absolute inset-0 bg-[#f4f7fb]/55 lg:hidden" />
+            <div className="absolute -top-20 right-[-4rem] h-72 w-72 rounded-full bg-blue-200/35 blur-3xl sm:h-96 sm:w-96" />
+            <div className="absolute top-24 left-[8%] h-52 w-52 rounded-full bg-emerald-100/50 blur-3xl" />
+            <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#f4f7fb] to-transparent" />
+          </div>
 
-        {/* PARENT DASHBOARD */}
-        {activePage === "Dashboard" ? (
-
-          <>
-
-            {/* WELCOME SECTION */}
-            <section className="welcome-section">
-
-              <div>
-                <span className="welcome-label">
-                  PARENT PORTAL
-                </span>
-
-                <h1>Welcome back, {firstName}!</h1>
-
-                <p>
-                  Stay connected with your child's teachers
-                  and school.
+          <div className="mx-auto grid max-w-7xl gap-8 px-4 pb-7 pt-5 sm:px-6 sm:pb-9 sm:pt-7 lg:grid-cols-[1.02fr_0.98fr] lg:items-start lg:gap-8 lg:px-8 lg:pb-10 lg:pt-6">
+            <div className="max-w-2xl pt-1 lg:pt-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/85 px-3 py-1.5 text-xs font-semibold tracking-wide text-blue-800 shadow-sm backdrop-blur">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                  Built for Rwandan schools
+                </p>
+                <p className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/90 px-3 py-1.5 text-xs font-semibold text-emerald-800">
+                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-[9px] font-bold text-white">✓</span>
+                  Safe & private
                 </p>
               </div>
 
-              <div className="welcome-decoration">
-                ?
-              </div>
-
-            </section>
-
-            {/* DASHBOARD STATISTICS */}
-            <section className="stats-grid">
-
-              <div className="stat-card">
-
-                <div className="stat-icon purple">
-                  ?
-                </div>
-
-                <div className="stat-info">
-                  <p>Total Messages</p>
-
-                  <h2>
-                    {totalMessages}
-                  </h2>
-
-                  <span>
-                    Messages in your conversations
-                  </span>
-                </div>
-
-              </div>
-
-              <div className="stat-card">
-
-                <div className="stat-icon blue">
-                  ?
-                </div>
-
-                <div className="stat-info">
-                  <p>Active Conversations</p>
-
-                  <h2>
-                    {conversations.length}
-                  </h2>
-
-                  <span>
-                    Connected school contacts
-                  </span>
-                </div>
-
-              </div>
-
-              <div className="stat-card">
-
-                <div className="stat-icon orange">
-                  ?
-                </div>
-
-                <div className="stat-info">
-                  <p>School Records Pending</p>
-
-                  <h2>
-                    Pending
-                  </h2>
-
-                  <span>
-                    Academic and attendance records
-                  </span>
-                </div>
-
-              </div>
-
-            </section>
-
-            {/* MAIN DASHBOARD CONTENT */}
-            <section className="dashboard-grid">
-
-              {/* RECENT CONVERSATIONS */}
-              <div className="content-card recent-card">
-
-                <div className="card-heading">
-
-                  <div>
-                    <h2>Recent Conversations</h2>
-
-                    <p>
-                      Your latest conversations with teachers
-                    </p>
-                  </div>
-
-                  <button
-                    className="text-button"
-                    onClick={() => setActivePage("Messages")}
-                  >
-                    View All
-                  </button>
-
-                </div>
-
-                {loading ? (
-
-                  <p className="empty-message">
-                    Loading conversations...
-                  </p>
-
-                ) : filteredConversations.length === 0 ? (
-
-                  <p className="empty-message">
-                    No conversations available yet.
-                  </p>
-
-                ) : (
-
-                  <div className="conversation-list">
-
-                    {filteredConversations.map((conversation) => (
-
-                      <button
-                        key={conversation.id}
-                        className="conversation-item"
-                        onClick={() =>
-                          openConversation(conversation.id)
-                        }
-                      >
-
-                        <div
-                          className={`avatar ${conversation.color}-avatar`}
-                        >
-                          {conversation.initials}
-                        </div>
-
-                        <div className="conversation-details">
-
-                          <h3>
-                            {conversation.name}
-                          </h3>
-
-                          <p>
-                            {conversation.message}
-                          </p>
-
-                        </div>
-
-                        <div className="conversation-meta">
-                          <span>{conversation.time}</span>
-                        </div>
-
-                      </button>
-
-                    ))}
-
-                  </div>
-
-                )}
-
-              </div>
-
-              {/* RIGHT COLUMN */}
-              <div className="right-column">
-
-                {/* CHILD INFORMATION */}
-                <div className="content-card child-card">
-
-                  <div className="card-heading">
-                    <h2>My Child</h2>
-
-                    <span className="child-status">
-                      Student
-                    </span>
-                  </div>
-
-                  <div className="child-profile">
-
-                    <div className="avatar child-avatar">
-                      {childInitials}
-                    </div>
-
-                    <div>
-                      <h3>
-                        {firstChild?.full_name ?? "No child linked to this account"}
-                      </h3>
-
-                      <p>
-                        {firstChild
-                          ? `${firstChild.school_class.name} - ${firstChild.school_class.academic_year}`
-                          : "Class information unavailable"}
-                      </p>
-                    </div>
-
-                  </div>
-
-                  <div className="child-information">
-
-                    <div>
-                      <span>School</span>
-                      <strong>Green Hills Academy</strong>
-                    </div>
-
-                    <div>
-                      <span>Admission Number</span>
-                      <strong>
-                        {firstChild?.admission_number ?? "Not available"}
-                      </strong>
-                    </div>
-
-                    <div>
-                      <span>Class Teacher</span>
-                      <strong>{classTeacherName}</strong>
-                    </div>
-
-                  </div>
-
-                </div>
-
-                {/* SCHOOL ANNOUNCEMENT */}
-                <div className="content-card announcement-card">
-
-                  <div className="announcement-icon">
-                    ?
-                  </div>
-
-                  <div className="card-heading">
-                    <h2>School Announcement</h2>
-                  </div>
-
-                  <div className="announcement-content">
-
-                    <h3>Welcome to ParentConnect</h3>
-
-                    <p>
-                      Stay informed about your child's learning
-                      progress and communicate easily with
-                      teachers through this platform.
-                    </p>
-
-                  </div>
-
-                </div>
-
-              </div>
-
-            </section>
-
-            {/* ACADEMIC AND ATTENDANCE RECORDS */}
-            <section className="records-section">
-
-              <div className="section-title">
-
-                <div>
-                  <h2>My Child's School Records</h2>
-
-                  <p>
-                    Monitor your child's academic progress
-                    and school attendance.
-                  </p>
-                </div>
-
-              </div>
-
-              <div className="records-grid">
-
-                {/* ACADEMIC PERFORMANCE */}
-                <div className="content-card record-card">
-
-                  <div className="record-icon academic-icon">
-                    A+
-                  </div>
-
-                  <div className="record-heading">
-                    <h3>Academic Performance</h3>
-
-                    <span className="record-status">
-                      {firstChildAcademicResults.length > 0
-                        ? "Connected"
-                        : "No Results Yet"}
-                    </span>
-                  </div>
-
-                  <p>
-                    View your child's examination results,
-                    subject marks, grades and overall
-                    academic progress.
-                  </p>
-
-                  {firstChildAcademicResults.length > 0 ? (
-                    <div style={{ marginTop: "20px" }}>
-
-                      {/* ACADEMIC PERFORMANCE SUMMARY */}
-                      <div style={{ marginBottom: "28px" }}>
-
-                        <h4 style={{ marginBottom: "15px" }}>
-                          Academic Performance Summary
-                        </h4>
-
-                        <div
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                            gap: "15px"
-                          }}
-                        >
-
-                          <div style={{
-                            padding: "18px",
-                            borderRadius: "10px",
-                            background: "#eff6ff",
-                            border: "1px solid #dbeafe"
-                          }}>
-                            <small>Overall Average</small>
-                            <h2 style={{ margin: "8px 0", color: "#1d4ed8" }}>
-                              {overallAcademicAverage.toFixed(1)}%
-                            </h2>
-                            <small>Across all recorded subjects</small>
-                          </div>
-
-                          <div style={{
-                            padding: "18px",
-                            borderRadius: "10px",
-                            background: "#ecfdf5",
-                            border: "1px solid #d1fae5"
-                          }}>
-                            <small>Best-Performing Subject</small>
-                            <h3 style={{ margin: "8px 0", color: "#047857" }}>
-                              {bestAcademicResult?.subject ?? "N/A"}
-                            </h3>
-                            <strong>
-                              {bestAcademicResult
-                                ? `${bestAcademicResult.total_marks}/100`
-                                : "No result"}
-                            </strong>
-                          </div>
-
-                          <div style={{
-                            padding: "18px",
-                            borderRadius: "10px",
-                            background: "#fff7ed",
-                            border: "1px solid #fed7aa"
-                          }}>
-                            <small>Lowest-Performing Subject</small>
-                            <h3 style={{ margin: "8px 0", color: "#c2410c" }}>
-                              {lowestAcademicResult?.subject ?? "N/A"}
-                            </h3>
-                            <strong>
-                              {lowestAcademicResult
-                                ? `${lowestAcademicResult.total_marks}/100`
-                                : "No result"}
-                            </strong>
-                          </div>
-
-                          <div style={{
-                            padding: "18px",
-                            borderRadius: "10px",
-                            background: "#f5f3ff",
-                            border: "1px solid #ddd6fe"
-                          }}>
-                            <small>Total Subjects Assessed</small>
-                            <h2 style={{ margin: "8px 0", color: "#6d28d9" }}>
-                              {totalSubjectsAssessed}
-                            </h2>
-                            <small>Different subjects recorded</small>
-                          </div>
-
-                        </div>
-
-                        {/* TERM PERFORMANCE COMPARISON */}
-                        <div style={{
-                          marginTop: "22px",
-                          padding: "20px",
-                          border: "1px solid #e5e7eb",
-                          borderRadius: "10px",
-                          background: "#ffffff"
-                        }}>
-
-                          <h4 style={{ marginBottom: "18px" }}>
-                            Term Performance Comparison
-                          </h4>
-
-                          {termPerformance.map((term) => (
-                            <div key={term.term} style={{ marginBottom: "18px" }}>
-
-                              <div style={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                marginBottom: "7px",
-                                gap: "10px"
-                              }}>
-                                <strong>{term.term}</strong>
-
-                                <span>
-                                  {term.totalResults > 0
-                                    ? `${term.average.toFixed(1)}%`
-                                    : "No results"}
-                                </span>
-                              </div>
-
-                              <div style={{
-                                height: "12px",
-                                width: "100%",
-                                background: "#e5e7eb",
-                                borderRadius: "10px",
-                                overflow: "hidden"
-                              }}>
-                                <div style={{
-                                  height: "100%",
-                                  width: `${term.average}%`,
-                                  background: "#2563eb",
-                                  borderRadius: "10px",
-                                  transition: "width 0.4s ease"
-                                }} />
-                              </div>
-
-                            </div>
-                          ))}
-
-                          <small>
-                            Performance is calculated using the average total
-                            marks recorded in each academic term.
-                          </small>
-
-                        </div>
-
-                      </div>
-
-                      <h4 style={{ marginBottom: "12px" }}>
-                        Academic Results History
-                      </h4>
-
-                      <div style={{ marginBottom: "18px" }}>
-                        <label
-                          htmlFor="academic-term-filter"
-                          style={{
-                            display: "block",
-                            marginBottom: "8px",
-                            fontWeight: "600"
-                          }}
-                        >
-                          Filter Results by Term
-                        </label>
-
-                        <select
-                          id="academic-term-filter"
-                          value={selectedAcademicTerm}
-                          onChange={(event) =>
-                            setSelectedAcademicTerm(event.target.value)
-                          }
-                          style={{
-                            padding: "10px",
-                            border: "1px solid #d1d5db",
-                            borderRadius: "8px",
-                            width: "100%",
-                            maxWidth: "250px",
-                            background: "#ffffff"
-                          }}
-                        >
-                          <option value="All Terms">All Terms</option>
-                          <option value="Term 1">Term 1</option>
-                          <option value="Term 2">Term 2</option>
-                          <option value="Term 3">Term 3</option>
-                        </select>
-                      </div>
-
-                      {filteredAcademicResults.length > 0 ? (
-                        <div style={{ overflowX: "auto" }}>
-
-                          <table
-                            style={{
-                              width: "100%",
-                              minWidth: "850px",
-                              borderCollapse: "collapse",
-                              textAlign: "left"
-                            }}
-                          >
-                            <thead>
-                              <tr style={{ background: "#f3f4f6" }}>
-                                {[
-                                  "Subject",
-                                  "Term",
-                                  "Academic Year",
-                                  "Assignment",
-                                  "Test",
-                                  "Examination",
-                                  "Total",
-                                  "Grade"
-                                ].map((heading) => (
-                                  <th
-                                    key={heading}
-                                    style={{
-                                      padding: "12px",
-                                      borderBottom: "1px solid #e5e7eb",
-                                      fontSize: "13px",
-                                      whiteSpace: "nowrap"
-                                    }}
-                                  >
-                                    {heading}
-                                  </th>
-                                ))}
-                              </tr>
-                            </thead>
-
-                            <tbody>
-                              {filteredAcademicResults.map((result) => (
-                                <tr key={result.id}>
-                                  <td style={{ padding: "12px", borderBottom: "1px solid #e5e7eb" }}>
-                                    {result.subject}
-                                  </td>
-
-                                  <td style={{ padding: "12px", borderBottom: "1px solid #e5e7eb" }}>
-                                    {result.term}
-                                  </td>
-
-                                  <td style={{ padding: "12px", borderBottom: "1px solid #e5e7eb" }}>
-                                    {result.academic_year}
-                                  </td>
-
-                                  <td style={{ padding: "12px", borderBottom: "1px solid #e5e7eb" }}>
-                                    {result.assignment_marks}/20
-                                  </td>
-
-                                  <td style={{ padding: "12px", borderBottom: "1px solid #e5e7eb" }}>
-                                    {result.test_marks}/30
-                                  </td>
-
-                                  <td style={{ padding: "12px", borderBottom: "1px solid #e5e7eb" }}>
-                                    {result.examination_marks}/50
-                                  </td>
-
-                                  <td style={{ padding: "12px", borderBottom: "1px solid #e5e7eb", fontWeight: "600" }}>
-                                    {result.total_marks}/100
-                                  </td>
-
-                                  <td style={{ padding: "12px", borderBottom: "1px solid #e5e7eb", fontWeight: "600" }}>
-                                    {result.grade}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-
-                        </div>
-                      ) : (
-                        <p style={{ marginTop: "15px" }}>
-                          No academic results have been recorded for {selectedAcademicTerm}.
-                        </p>
-                      )}
-
-                    </div>
-                  ) : (
-                    <p style={{ marginTop: "15px" }}>
-                      {firstChild
-                        ? "No academic results have been recorded for your child yet."
-                        : "No child is currently linked to your account."}
-                    </p>
-                  )}
-                  <div className="record-footer">
-                    <span>Academic Results</span>
-
-                    <strong>
-                      {firstChildAcademicResults.length > 0
-                        ? `${firstChildAcademicResults.length} Result(s)`
-                        : "Awaiting Results"}
-                    </strong>
-                  </div>
-
-                </div>
-                {/* ATTENDANCE OVERVIEW */}
-                <div className="content-card record-card">
-
-                  <div className="record-icon attendance-icon">
-                    ?
-                  </div>
-
-                  <div className="record-heading">
-                    <h3>Attendance Overview</h3>
-
-                    <span className="record-status">
-                      {firstChildAttendance && firstChildAttendance.total_days > 0
-                        ? "Connected"
-                        : "No Records Yet"}
-                    </span>
-                  </div>
-
-                  <p>
-                    Monitor your child's daily attendance,
-                    school presence, absences and attendance
-                    history.
-                  </p>
-
-                  {firstChildAttendance && firstChildAttendance.total_days > 0 ? (
-                    <>
-                      <div className="record-footer">
-                        <span>Attendance Rate</span>
-                        <strong>{firstChildAttendance.attendance_percentage}%</strong>
-                      </div>
-
-                      <div className="record-footer">
-                        <span>Present</span>
-                        <strong>{firstChildAttendance.present_count}</strong>
-                      </div>
-
-                      <div className="record-footer">
-                        <span>Absent</span>
-                        <strong>{firstChildAttendance.absent_count}</strong>
-                      </div>
-
-                      <div className="record-footer">
-                        <span>Late</span>
-                        <strong>{firstChildAttendance.late_count}</strong>
-                      </div>
-
-                      <div className="record-footer">
-                        <span>Recorded School Days</span>
-                        <strong>{firstChildAttendance.total_days}</strong>
-                      </div>
-
-                      <div className="record-footer">
-                        <span>Latest Attendance</span>
-                        <strong>
-                          {firstChildAttendance.latest_attendance
-                            ? `${firstChildAttendance.latest_attendance.date} - ${firstChildAttendance.latest_attendance.status}`
-                            : "Not available"}
-                        </strong>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="record-footer">
-                      <span>Attendance Records</span>
-                      <strong>No records available</strong>
-                    </div>
-                  )}
-
-                </div>
-
-                              {/* ATTENDANCE HISTORY */}
-                <div className="content-card record-card" style={{ gridColumn: "1 / -1" }}>
-
-                  <div className="record-heading">
-                    <h3>Attendance History</h3>
-                    <span className="record-status">
-                      {filteredAttendanceRecords.length} Record(s)
-                    </span>
-                  </div>
-
-                  <p>
-                    Review your child's previous attendance records
-                    and check who recorded each attendance entry.
-                  </p>
-
-                  <div style={{ margin: "20px 0" }}>
-                    <label htmlFor="attendance-filter">
-                      Filter by attendance status:
-                    </label>
-
-                    <select
-                      id="attendance-filter"
-                      value={selectedAttendanceFilter}
-                      onChange={(event) =>
-                        setSelectedAttendanceFilter(event.target.value)
-                      }
-                      style={{
-                        display: "block",
-                        marginTop: "8px",
-                        padding: "10px",
-                        borderRadius: "6px",
-                        border: "1px solid #ccc",
-                        width: "100%",
-                        maxWidth: "250px"
-                      }}
-                    >
-                      <option value="All Records">All Records</option>
-                      <option value="Present">Present</option>
-                      <option value="Absent">Absent</option>
-                      <option value="Late">Late</option>
-                    </select>
-                  </div>
-
-                  {filteredAttendanceRecords.length > 0 ? (
-                    <div style={{ overflowX: "auto" }}>
-                      <table style={{
-                        width: "100%",
-                        borderCollapse: "collapse",
-                        textAlign: "left"
-                      }}>
-                        <thead>
-                          <tr>
-                            <th style={{ padding: "12px", borderBottom: "1px solid #ddd" }}>Date</th>
-                            <th style={{ padding: "12px", borderBottom: "1px solid #ddd" }}>Status</th>
-                            <th style={{ padding: "12px", borderBottom: "1px solid #ddd" }}>Recorded By</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {filteredAttendanceRecords.map((record) => (
-                            <tr key={record.id}>
-                              <td style={{ padding: "12px", borderBottom: "1px solid #eee" }}>
-                                {record.date}
-                              </td>
-                              <td style={{ padding: "12px", borderBottom: "1px solid #eee" }}>
-                                <span style={{
-                                  fontWeight: 600,
-                                  color:
-                                    record.status.toLowerCase() === "present"
-                                      ? "#15803d"
-                                      : record.status.toLowerCase() === "absent"
-                                      ? "#dc2626"
-                                      : "#d97706"
-                                }}>
-                                  {record.status}
-                                </span>
-                              </td>
-                              <td style={{ padding: "12px", borderBottom: "1px solid #eee" }}>
-                                {record.marked_by || "Not available"}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  ) : (
-                    <p style={{ marginTop: "15px" }}>
-                      {firstChildAttendance?.records?.length
-                        ? "No attendance records match the selected filter."
-                        : "No attendance history is available yet."}
-                    </p>
-                  )}
-
-                </div>
-</div>
-
-            </section>
-
-            <footer className="footer">
-
-              <p>
-                ? 2026 ParentConnect. All rights reserved.
+              <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.35rem] lg:leading-[1.06]">
+                Parent-teacher
+                <span className="block text-blue-700">communication, made clear.</span>
+              </h1>
+
+              <p className="mt-4 max-w-xl text-base leading-7 text-slate-600 sm:text-[17px]">
+                A private messaging space where parents and teachers support every learner through clear, class-authorized communication.
               </p>
 
-            </footer>
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <Link
+                  href="/signup"
+                  className="inline-flex items-center justify-center rounded-xl bg-blue-700 px-6 py-3 text-base font-semibold text-white shadow-sm shadow-blue-900/10 transition hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                >
+                  Create parent account
+                </Link>
+                <Link
+                  href="/login"
+                  className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white/90 px-6 py-3 text-base font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-white focus:outline-none focus:ring-4 focus:ring-slate-100"
+                >
+                  Sign in
+                </Link>
+              </div>
 
-          </>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
+                <div className="flex items-center gap-2">
+                  <svg className="h-4 w-4 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path fillRule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.2 7.25a1 1 0 0 1-1.42 0l-3.2-3.2a1 1 0 1 1 1.42-1.415l2.49 2.49 6.49-6.535a1 1 0 0 1 1.414-.004Z" clipRule="evenodd" />
+                  </svg>
+                  <span>Private</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <svg className="h-4 w-4 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path fillRule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.2 7.25a1 1 0 0 1-1.42 0l-3.2-3.2a1 1 0 1 1 1.42-1.415l2.49 2.49 6.49-6.535a1 1 0 0 1 1.414-.004Z" clipRule="evenodd" />
+                  </svg>
+                  <span>Class-authorized</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <svg className="h-4 w-4 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path fillRule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.2 7.25a1 1 0 0 1-1.42 0l-3.2-3.2a1 1 0 1 1 1.42-1.415l2.49 2.49 6.49-6.535a1 1 0 0 1 1.414-.004Z" clipRule="evenodd" />
+                  </svg>
+                  <span>Real-time</span>
+                </div>
+              </div>
 
-        ) : activePage === "Messages" ? (
+              <div className="mt-5 grid grid-cols-3 gap-2.5 max-w-[420px]">
+                <div className="group overflow-hidden rounded-xl border border-white/80 bg-white/80 shadow-sm backdrop-blur">
+                  <div className="h-14 bg-[url('/images/learning-teacher.webp')] bg-cover bg-center transition duration-300 group-hover:scale-[1.02] sm:h-16" />
+                  <p className="px-2 py-1.5 text-[10px] font-medium text-slate-600">Classroom</p>
+                </div>
+                <div className="group overflow-hidden rounded-xl border border-white/80 bg-white/80 shadow-sm backdrop-blur">
+                  <div className="h-14 bg-[url('/images/learning-kids.webp')] bg-cover bg-center transition duration-300 group-hover:scale-[1.02] sm:h-16" />
+                  <p className="px-2 py-1.5 text-[10px] font-medium text-slate-600">Learning</p>
+                </div>
+                <div className="group overflow-hidden rounded-xl border border-white/80 bg-white/80 shadow-sm backdrop-blur">
+                  <div className="h-14 bg-[url('/images/learning-together.webp')] bg-cover bg-center transition duration-300 group-hover:scale-[1.02] sm:h-16" />
+                  <p className="px-2 py-1.5 text-[10px] font-medium text-slate-600">Parents & teachers</p>
+                </div>
+              </div>
+            </div>
 
-          /* MESSAGES PAGE */
-          <section className="messages-page">
+            <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
+              <div className="absolute -inset-3 -z-10 rounded-[2rem] bg-gradient-to-br from-blue-200/40 via-white/40 to-emerald-100/40 blur-xl" />
+              <div className="overflow-hidden rounded-[1.5rem] border border-slate-200/80 bg-[#f3f6fb]/95 p-2.5 shadow-[0_24px_70px_-24px_rgba(15,23,42,0.35)] backdrop-blur sm:p-3" aria-label="Preview of the ParentConnect parent dashboard">
+                {/* App header, as in the parent dashboard */}
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white px-3 py-2 shadow-sm">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <BrandMark className="h-7 w-7 rounded-lg" />
+                    <div className="hidden h-6 w-px bg-slate-200 sm:block" />
+                    <div className="min-w-0">
+                      <span className="inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 ring-1 ring-blue-100">Parent</span>
+                      <p className="truncate text-[10px] text-slate-500">Uwase Diane</p>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-sm">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-3 w-3" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                    New message
+                  </span>
+                </div>
 
-            <div className="messages-heading">
+                <div className="mt-2.5 grid gap-2.5 sm:grid-cols-[190px_minmax(0,1fr)]">
+                  {/* Conversation list */}
+                  <div className="hidden flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm sm:flex">
+                    <div className="border-b border-slate-100 p-2.5">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <span className="flex h-5 w-5 items-center justify-center rounded-md bg-blue-50 text-blue-700">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" className="h-3 w-3" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+                          </span>
+                          <p className="text-xs font-semibold text-slate-900">Messages</p>
+                        </div>
+                        <span className="rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">3</span>
+                      </div>
+                      <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[10px] text-slate-400">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3 w-3" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" strokeLinecap="round" /></svg>
+                        Search teacher or subject...
+                      </div>
+                    </div>
+                    <ul className="space-y-0.5 p-1.5">
+                      {[
+                        { i: "MK", name: "Ms. Kamanzi", subject: "Mathematics", student: "Amina · P6 Blue", time: "10:24", active: true },
+                        { i: "JT", name: "Mr. Tumwine", subject: "English", student: "Amina · P6 Blue", time: "Mon" },
+                        { i: "GN", name: "Mrs. Nyiraneza", subject: "Science", student: "Eric · P3 Green", time: "Fri" },
+                      ].map((t) => (
+                        <li key={t.i} className={`flex items-start gap-2 rounded-lg px-2 py-2 ${t.active ? "bg-blue-50 ring-1 ring-blue-100" : ""}`}>
+                          <span className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${t.active ? "bg-blue-700 text-white" : "bg-blue-100 text-blue-700"}`}>
+                            {t.i}
+                            <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border-[1.5px] border-white bg-emerald-500" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-start justify-between gap-1">
+                              <span className="truncate text-[11px] font-semibold text-slate-900">{t.name}</span>
+                              <span className="shrink-0 text-[9px] text-slate-400">{t.time}</span>
+                            </span>
+                            <span className="block truncate text-[10px] text-slate-600">{t.subject}</span>
+                            <span className="block truncate text-[9px] text-slate-400">{t.student}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
 
-              <div>
-                <h1>Messages</h1>
+                  {/* Open conversation */}
+                  <div className="flex min-h-[300px] flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm sm:min-h-[330px]">
+                    <div className="flex items-center gap-2.5 border-b border-slate-100 px-3 py-2.5">
+                      <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-blue-700">
+                        MK
+                        <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full border-[1.5px] border-white bg-emerald-500" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <p className="truncate text-xs font-semibold text-slate-900">Ms. Kamanzi</p>
+                          <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium text-slate-600">Teacher</span>
+                        </div>
+                        <p className="truncate text-[10px] text-slate-500">Mathematics <span className="text-slate-300">·</span> Amina Uwase</p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 ring-1 ring-emerald-100">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Active
+                      </span>
+                    </div>
 
-                <p>
-                  Communicate directly with your teachers.
+                    <div className="flex flex-1 flex-col gap-2.5 bg-[#f7f9fc] px-3 py-3">
+                      <div className="flex justify-start">
+                        <div className="max-w-[85%] rounded-2xl rounded-bl-md border border-slate-200/80 bg-white px-3 py-2 shadow-sm">
+                          <p className="mb-0.5 flex gap-2 text-[10px] text-slate-500"><span className="font-semibold">Ms. Kamanzi</span><span className="text-slate-400">10:12</span></p>
+                          <p className="text-[12px] leading-5 text-slate-900">Hello! Amina did very well in today&apos;s maths quiz. I&apos;ve shared this week&apos;s homework.</p>
+                        </div>
+                      </div>
+                      <div className="flex justify-end">
+                        <div className="max-w-[85%] rounded-2xl rounded-br-md bg-blue-700 px-3 py-2 text-white shadow-sm">
+                          <p className="mb-0.5 flex gap-2 text-[10px] text-blue-100/90"><span className="font-semibold">You</span><span className="text-blue-100/70">10:20</span></p>
+                          <p className="text-[12px] leading-5">Thank you, teacher. I&apos;ll make sure she completes it this evening.</p>
+                        </div>
+                      </div>
+                      <div className="flex justify-start">
+                        <div className="max-w-[85%] rounded-2xl rounded-bl-md border border-slate-200/80 bg-white px-3 py-2 shadow-sm">
+                          <p className="mb-0.5 flex gap-2 text-[10px] text-slate-500"><span className="font-semibold">Ms. Kamanzi</span><span className="text-slate-400">10:24</span></p>
+                          <p className="text-[12px] leading-5 text-slate-900">Perfect. Feel free to message me if you have any questions.</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-slate-100 bg-white p-2.5">
+                      <div className="flex items-end gap-2">
+                        <div className="flex h-9 flex-1 items-center rounded-lg border border-slate-300 bg-slate-50 px-3 text-[11px] text-slate-400">Type your message...</div>
+                        <span className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-700 px-3 text-[11px] font-semibold text-white shadow-sm">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg>
+                          Send
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-[9px] text-slate-400">Enter to send <span className="text-slate-300">·</span> Shift+Enter for new line</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="features" className="relative isolate overflow-hidden border-y border-slate-200/70 bg-white">
+          <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+            <div className="absolute inset-0 bg-[url('/images/dashboard-desk.webp')] bg-cover bg-center opacity-[0.14]" />
+            <div className="absolute inset-0 bg-gradient-to-b from-white/90 via-white/60 to-white/90" />
+            <div className="absolute -right-24 top-10 h-72 w-72 rounded-full bg-blue-100/50 blur-3xl" />
+          </div>
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+            <div className="max-w-2xl">
+              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-700">Why ParentConnect</p>
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+                Everything needed for clear school communication.
+              </h2>
+              <p className="mt-4 text-base leading-7 text-slate-600">
+                Designed around the real relationship between a parent, a teacher, and a student with the right access controls built in.
+              </p>
+            </div>
+
+            <div className="mt-10 grid gap-5 md:grid-cols-3">
+              {highlights.map((item) => (
+                <div
+                  key={item.title}
+                  className="rounded-2xl border border-slate-200 bg-white/80 p-6 shadow-sm backdrop-blur shadow-slate-900/[0.03]"
+                >
+                  <div className={`flex h-11 w-11 items-center justify-center rounded-xl ring-1 ${item.tone ?? "bg-blue-50 text-blue-700 ring-blue-100"}`}>
+                    {item.icon}
+                  </div>
+                  <h3 className="mt-5 text-lg font-semibold text-slate-900">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">{item.text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="how-it-works" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+          <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-700">How it works</p>
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+                Simple for families. Safe for schools.
+              </h2>
+              <p className="mt-4 text-base leading-7 text-slate-600">
+                Parents create their own accounts. Teachers are provisioned by the school administrator, and messaging access follows class assignments.
+              </p>
+              <div className="mt-8 rounded-2xl border border-blue-100 bg-blue-50/70 p-5">
+                <p className="text-sm font-semibold text-emerald-900">For school administrators</p>
+                <p className="mt-2 text-sm leading-6 text-blue-800/90">
+                  Manage users, classes, and teacher assignments from the admin area.
+                </p>
+                <Link href="/admin" className="mt-4 inline-flex text-sm font-semibold text-blue-800 underline decoration-blue-300 underline-offset-4 hover:text-emerald-900">
+                  Go to admin access
+                </Link>
+              </div>
+            </div>
+
+            <div className="grid gap-4">
+              {steps.map((step) => (
+                <div key={step.label} className="flex gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/[0.03]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-sm font-bold text-white">
+                    {step.label}
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold text-slate-900">{step.title}</h3>
+                    <p className="mt-1 text-sm leading-6 text-slate-600">{step.text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="px-4 pb-16 sm:px-6 sm:pb-20 lg:px-8">
+          <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-slate-900 px-6 py-10 text-white shadow-xl shadow-slate-900/10 sm:px-10 sm:py-12">
+            <div className="pointer-events-none absolute inset-0">
+              <div className="absolute inset-0 bg-[url('/images/cta-students.webp')] bg-cover bg-center" />
+              <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/90 to-blue-950/70" />
+              <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-emerald-400/10 blur-3xl" />
+              <div className="absolute bottom-0 left-1/3 h-40 w-40 rounded-full bg-blue-400/10 blur-3xl" />
+            </div>
+            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+              <div className="max-w-2xl">
+                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-emerald-300">Get started</p>
+                <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Ready to connect parents and teachers?</h2>
+                <p className="mt-4 text-base leading-7 text-slate-300">
+                  Create a parent account or sign in to continue the conversation.
                 </p>
               </div>
-
-            </div>
-
-            <div className="chat-container">
-
-              {/* CONVERSATION SIDEBAR */}
-              <div className="chat-sidebar">
-
-                <div className="chat-search">
-
-                  <input
-                    type="text"
-                    placeholder="Search conversations..."
-                    value={search}
-                    onChange={(event) =>
-                      setSearch(event.target.value)
-                    }
-                  />
-
-                </div>
-
-                <div className="chat-list">
-
-                  {loading ? (
-
-                    <p className="empty-message">
-                      Loading conversations...
-                    </p>
-
-                  ) : filteredConversations.length === 0 ? (
-
-                    <p className="empty-message">
-                      No conversations found.
-                    </p>
-
-                  ) : (
-
-                    filteredConversations.map((conversation) => (
-
-                      <button
-                        key={conversation.id}
-                        className={`chat-contact ${
-                          currentConversation?.id === conversation.id
-                            ? "selected"
-                            : ""
-                        }`}
-                        onClick={() =>
-                          openConversation(conversation.id)
-                        }
-                      >
-
-                        <div
-                          className={`avatar ${conversation.color}-avatar`}
-                        >
-                          {conversation.initials}
-                        </div>
-
-                        <div className="chat-contact-info">
-
-                          <h3>{conversation.name}</h3>
-
-                          <p>{conversation.message}</p>
-
-                        </div>
-
-                        <span className="chat-time">
-                          {conversation.time}
-                        </span>
-
-                      </button>
-
-                    ))
-
-                  )}
-
-                </div>
-
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <Link
+                  href="/signup"
+                  className="inline-flex items-center justify-center rounded-xl bg-blue-500 px-6 py-3.5 text-base font-semibold text-white transition hover:bg-emerald-400 focus:outline-none focus:ring-4 focus:ring-emerald-400/30"
+                >
+                  Create parent account
+                </Link>
+                <Link
+                  href="/login"
+                  className="inline-flex items-center justify-center rounded-xl border border-white/20 bg-white/5 px-6 py-3.5 text-base font-semibold text-white transition hover:bg-white/10 focus:outline-none focus:ring-4 focus:ring-white/10"
+                >
+                  Sign in
+                </Link>
               </div>
-
-              {/* CHAT WINDOW */}
-              <div className="chat-main">
-
-                {currentConversation ? (
-
-                  <>
-
-                    <div className="chat-header">
-
-                      <div
-                        className={`avatar ${currentConversation.color}-avatar`}
-                      >
-                        {currentConversation.initials}
-                      </div>
-
-                      <div>
-                        <h3>{currentConversation.name}</h3>
-                        <p>{currentConversation.role}</p>
-                      </div>
-
-                    </div>
-
-                    <div className="chat-subject">
-
-                      <strong>Subject:</strong>{" "}
-                      {currentConversation.subject}
-
-                    </div>
-
-                    <div className="chat-messages">
-
-                      {(chatMessages[selectedConversation] ?? []).map(
-                        (message, index) => (
-
-                          <div
-                            key={index}
-                            className={`message-row ${
-                              message.sender === profile?.role
-                                ? "sent"
-                                : "received"
-                            }`}
-                          >
-
-                            <div className="message-bubble">
-
-                              <p>{message.text}</p>
-
-                              <span>{message.time}</span>
-
-                            </div>
-
-                          </div>
-
-                        )
-                      )}
-
-                    </div>
-
-                    <form
-                      className="message-composer"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        void sendMessage();
-                      }}
-                    >
-
-                      <input
-                        type="text"
-                        placeholder="Type your message..."
-                        value={messageText}
-                        onChange={(event) =>
-                          setMessageText(event.target.value)
-                        }
-                      />
-
-                      <button
-                        type="submit"
-                        disabled={!messageText.trim() || isSending}
-                      >
-                        {isSending ? "Sending..." : "Send"}
-                      </button>
-
-                    </form>
-
-                  </>
-
-                ) : (
-
-                  <div className="empty-message">
-
-                    {loading
-                      ? "Loading conversations..."
-                      : "No conversations available. Start a conversation with a teacher."}
-
-                  </div>
-
-                )}
-
-              </div>
-
             </div>
+          </div>
+        </section>
+      </main>
 
-          </section>
-
-        ) : (
-
-          /* OTHER NAVIGATION PAGES */
-          <section className="placeholder-panel">
-
-            <div className="content-card">
-
-              <h2>{activePage}</h2>
-
-              <p>
-                The {activePage.toLowerCase()} section will be
-                available as we continue developing ParentConnect.
-              </p>
-
+      <footer className="relative border-t border-slate-200 bg-white/90 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 sm:px-6 sm:flex-row sm:items-center sm:justify-between lg:px-8">
+          <div className="flex items-center gap-2.5">
+            <BrandMark className="h-8 w-8 rounded-lg" />
+            <div>
+              <p className="text-sm font-semibold text-slate-900">ParentConnect</p>
+              <p className="text-xs text-slate-500">Parent–Teacher Messaging Board</p>
             </div>
-
-          </section>
-
-        )}
-
-      </section>
-
-    </main>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-600">
+            <Link href="/login" className="hover:text-slate-900">Sign in</Link>
+            <Link href="/signup" className="hover:text-slate-900">Create account</Link>
+            <Link href="/admin" className="hover:text-slate-900">Admin</Link>
+          </div>
+          <p className="text-xs font-medium text-slate-500">ISHIMWE VALENS &middot; 223003261</p>
+        </div>
+      </footer>
+    </div>
   );
 }
-
-
-
-
-
-
-
-
-
-

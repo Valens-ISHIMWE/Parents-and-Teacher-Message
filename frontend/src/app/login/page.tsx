@@ -1,360 +1,292 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import BrandLogo, { BrandMark } from "@/components/BrandLogo";
+import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { apiRequest } from "@/lib/api";
 
-type Profile = {
-  id: number;
-  full_name: string;
-  email: string;
-  role: "parent" | "teacher";
-};
+type Profile = { id: number; full_name: string; email: string; role: "parent" | "teacher" };
+
+function redirectByRole(router: ReturnType<typeof useRouter>, profile: Profile) {
+  router.replace(profile.role === "teacher" ? "/teacher" : "/parent");
+}
+
+function getErrorMessage(err: unknown) {
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === "string" && err) return err;
+  return "Unable to sign in. Please try again.";
+}
 
 export default function LoginPage() {
   const router = useRouter();
-
-  const [email, setEmail] = useState("");
+  const mountedRef = useRef(true);
+  const [email, setEmail] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("email") || "";
+  });
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [checkingSession, setCheckingSession] = useState(true);
-  const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(supabaseConfigured);
+  const [error, setError] = useState("");
+  const [info] = useState(() => {
+    if (typeof window === "undefined") return "";
+    const params = new URLSearchParams(window.location.search);
+    if (!params.get("registered")) return "";
+    return params.get("confirm") === "1"
+      ? "Account created. Please confirm your email address, then sign in."
+      : "Account created successfully. Please sign in with your email and password.";
+  });
 
-  function redirectByRole(profile: Profile) {
-    if (profile.role === "teacher") {
-      router.replace("/teacher");
-    } else if (profile.role === "parent") {
-      router.replace("/parent");
-    } else {
-      throw new Error("Your account role is not recognized.");
-    }
-  }
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
-  // Redirect users who are already logged in.
   useEffect(() => {
     let active = true;
-
-    async function checkSession() {
+    if (!supabaseConfigured) return;
+    (async () => {
       try {
         const {
           data: { session },
         } = await supabase.auth.getSession();
-
         if (!session) return;
-
         const profile = (await apiRequest("/profile/me/")) as Profile;
-
-        if (active) {
-          redirectByRole(profile);
-        }
-      } catch (err) {
-        console.error("Session check:", err);
+        if (active && mountedRef.current) redirectByRole(router, profile);
+      } catch {
+        /* no active app session */
       } finally {
-        if (active) {
-          setCheckingSession(false);
-        }
+        if (active && mountedRef.current) setCheckingSession(false);
       }
-    }
-
-    checkSession();
-
+    })();
     return () => {
       active = false;
     };
-  }, []);
+  }, [router]);
 
-  async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (loading) return;
+    setError("");
 
-    if (!email.trim() || !password) {
+    if (!supabaseConfigured) {
+      setError(
+        "App is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY to frontend/.env.local, then restart the dev server.",
+      );
+      return;
+    }
+
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedEmail || !password) {
       setError("Please enter your email and password.");
       return;
     }
 
     setLoading(true);
-    setError("");
-
     try {
-      const { error: loginError } =
-        await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password,
-        });
-
-      if (loginError) {
-        throw loginError;
+      const { data, error: loginError } = await supabase.auth.signInWithPassword({
+        email: trimmedEmail,
+        password,
+      });
+      if (loginError) throw loginError;
+      if (!data.session) {
+        throw new Error("Sign-in did not create a session. Please try again.");
       }
 
-      const profile = (await apiRequest("/profile/me/")) as Profile;
+      let profile: Profile;
+      try {
+        profile = (await apiRequest("/profile/me/")) as Profile;
+      } catch (profileError) {
+        const message = getErrorMessage(profileError);
+        if (message.toLowerCase().includes("profile has not been registered")) {
+          try {
+            await apiRequest("/auth/register/", { method: "POST" });
+            profile = (await apiRequest("/profile/me/")) as Profile;
+          } catch (regErr) {
+            const regMsg = getErrorMessage(regErr);
+            if (regMsg.toLowerCase().includes("already registered")) {
+              profile = (await apiRequest("/profile/me/")) as Profile;
+            } else {
+              await supabase.auth.signOut();
+              throw regErr;
+            }
+          }
+        } else {
+          await supabase.auth.signOut();
+          throw profileError;
+        }
+      }
 
-      redirectByRole(profile);
+      redirectByRole(router, profile);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to log in. Please try again."
-      );
-    } finally {
-      setLoading(false);
+      if (mountedRef.current) {
+        const message = getErrorMessage(err);
+        const lower = message.toLowerCase();
+        if (lower.includes("email not confirmed")) {
+          setError("Email not confirmed. Please open the confirmation link sent to your email, then sign in.");
+        } else if (lower.includes("invalid login credentials")) {
+          setError("Incorrect email or password. If you just signed up, confirm your email first.");
+        } else {
+          setError(message);
+        }
+        setLoading(false);
+      }
     }
   }
 
-  if (checkingSession) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600"></div>
-          <p className="text-sm font-medium text-slate-600">
-            Checking your account...
-          </p>
-        </div>
-      </main>
-    );
-  }
-
   return (
-    <main className="min-h-screen bg-white lg:grid lg:grid-cols-2">
-
-      {/* LEFT SIDE - BRANDING */}
-      <section className="relative flex min-h-[380px] flex-col justify-between overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-green-800 px-7 py-10 text-white sm:px-12 sm:py-12 lg:min-h-screen lg:px-16 lg:py-14">
-
-        {/* Decorative Background */}
-        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full border border-white/10"></div>
-        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full border border-white/10"></div>
-        <div className="pointer-events-none absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-emerald-400/10 blur-3xl"></div>
-
-        {/* Brand */}
-        <div className="relative z-10">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-2xl font-extrabold text-emerald-800 shadow-lg">
-              P
-            </div>
-
-            <div>
-              <h1 className="text-2xl font-extrabold tracking-tight">
-                ParentConnect
-              </h1>
-              <p className="text-xs font-medium tracking-wider text-emerald-200">
-                EDUCATION COMMUNICATION PLATFORM
-              </p>
-            </div>
+    <main className="min-h-[100svh] bg-[#f4f7fb] lg:h-[100svh] lg:overflow-hidden">
+      <div className="grid min-h-[100svh] lg:h-full lg:grid-cols-2">
+        <section className="relative hidden overflow-hidden bg-slate-900 lg:flex lg:flex-col lg:justify-between">
+          <div
+            className="absolute inset-0 bg-cover bg-center"
+            style={{
+              backgroundImage:
+                "url('/images/auth-login.webp')",
+            }}
+            aria-hidden="true"
+          />
+          <div className="absolute inset-0 bg-[linear-gradient(160deg,rgba(23,37,84,0.55)_0%,rgba(15,23,42,0.35)_40%,rgba(2,44,34,0.85)_100%)]" aria-hidden="true" />
+          <div className="relative p-8">
+            <Link href="/" className="inline-flex items-center">
+              <BrandLogo size="lg" tone="light" />
+            </Link>
           </div>
-        </div>
-
-        {/* Main Message */}
-        <div className="relative z-10 my-12 max-w-xl lg:my-0">
-
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-white/10 px-4 py-2 text-sm font-medium text-emerald-100 backdrop-blur-sm">
-            <span className="h-2 w-2 rounded-full bg-green-400"></span>
-            Connecting Schools and Families
-          </div>
-
-          <h2 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-            Better Communication.
-            <span className="mt-2 block text-emerald-300">
-              Brighter Futures.
-            </span>
-          </h2>
-
-          <p className="mt-6 max-w-lg text-base leading-8 text-emerald-100/80 sm:text-lg">
-            Bringing parents and teachers together through simple,
-            secure, and effective communication to support every
-            student's success.
-          </p>
-
-          {/* Features */}
-          <div className="mt-10 grid gap-4 sm:grid-cols-2">
-
-            <div className="rounded-2xl border border-white/10 bg-white/10 p-5 backdrop-blur-sm">
-              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-400/20 text-2xl">
-                ??
-              </div>
-
-              <h3 className="font-bold text-white">
-                Easy Communication
-              </h3>
-
-              <p className="mt-2 text-sm leading-6 text-emerald-100/70">
-                Stay connected with teachers and receive important
-                updates.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-white/10 bg-white/10 p-5 backdrop-blur-sm">
-              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-400/20 text-2xl">
-                ??
-              </div>
-
-              <h3 className="font-bold text-white">
-                Student Support
-              </h3>
-
-              <p className="mt-2 text-sm leading-6 text-emerald-100/70">
-                Work together to encourage learning and student
-                development.
-              </p>
-            </div>
-
-          </div>
-        </div>
-
-        {/* Left Footer */}
-        <div className="relative z-10 border-t border-white/10 pt-6">
-          <p className="text-sm text-emerald-100/70">
-            Building stronger partnerships between schools and families.
-          </p>
-        </div>
-
-      </section>
-
-      {/* RIGHT SIDE - LOGIN */}
-      <section className="flex min-h-screen items-center justify-center bg-slate-50 px-6 py-12 sm:px-12 lg:px-16">
-
-        <div className="w-full max-w-md">
-
-          {/* Mobile Brand */}
-          <div className="mb-10 flex items-center gap-3 lg:hidden">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-700 text-xl font-extrabold text-white">
-              P
-            </div>
-
-            <h1 className="text-xl font-extrabold text-slate-900">
-              ParentConnect
-            </h1>
-          </div>
-
-          {/* Heading */}
-          <div className="mb-9">
-            <div className="mb-5 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-2xl text-emerald-700">
-              
-            </div>
-
-            <p className="mb-3 text-sm font-bold uppercase tracking-[0.18em] text-emerald-700">
-              Welcome to ParentConnect
+          <div className="relative max-w-lg p-8 pb-10">
+            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-emerald-100 ring-1 ring-white/15">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+              Built for Rwandan schools
             </p>
-
-            <h2 className="text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
-              Welcome Back!
+            <h2 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-white xl:text-4xl">
+              Connecting parents and teachers for every learner.
             </h2>
-
-            <p className="mt-4 text-base leading-7 text-slate-500">
-              Sign in to access your account and stay connected
-              with your school community.
+            <p className="mt-3 text-sm leading-6 text-slate-100/85">
+              A private, trusted space where families and teachers communicate clearly and support students together.
             </p>
           </div>
+        </section>
 
-          {/* Error Message */}
-          {error && (
-            <div
-              role="alert"
-              className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-            >
-              {error}
-            </div>
-          )}
-
-          {/* Login Form */}
-          <form onSubmit={handleLogin} className="space-y-6">
-
-            {/* Email */}
-            <div>
-              <label
-                htmlFor="email"
-                className="mb-2 block text-sm font-bold text-slate-700 sm:text-base"
-              >
-                Email Address
-              </label>
-
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="name@example.com"
-                autoComplete="email"
-                required
-                className="w-full rounded-xl border border-slate-200 bg-white px-5 py-4 text-base text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-emerald-300 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-100"
-              />
-            </div>
-
-            {/* Password */}
-            <div>
-              <div className="mb-2 flex items-center justify-between">
-                <label
-                  htmlFor="password"
-                  className="block text-sm font-bold text-slate-700 sm:text-base"
-                >
-                  Password
-                </label>
-              </div>
-
-              <div className="relative">
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Enter your password"
-                  autoComplete="current-password"
-                  required
-                  className="w-full rounded-xl border border-slate-200 bg-white px-5 py-4 pr-20 text-base text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-emerald-300 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-100"
+        <section className="flex items-center justify-center px-4 py-4 sm:px-6 lg:px-8 lg:py-6">
+          <div className="w-full max-w-[430px]">
+            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_30px_-12px_rgba(15,23,42,0.12)]">
+              <div className="relative h-28 sm:h-32 lg:hidden">
+                <div
+                  className="absolute inset-0 bg-cover bg-center"
+                  style={{ backgroundImage: "url('/images/auth-login.webp')" }}
+                  aria-hidden="true"
                 />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-blue-950/45 to-blue-900/20" aria-hidden="true" />
+                <div className="relative flex h-full items-end justify-between p-4">
+                  <Link href="/" className="inline-flex items-center gap-2">
+                    <BrandMark className="h-8 w-8 rounded-lg" />
+                    <span className="text-sm font-bold text-white">ParentConnect</span>
+                  </Link>
+                  <span className="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold text-white ring-1 ring-white/20 backdrop-blur">Rwandan schools</span>
+                </div>
+              </div>
 
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-sm sm:text-base font-semibold text-emerald-700 transition hover:text-emerald-900"
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
+              <div className="p-5 sm:p-6">
+                <div className="hidden items-center justify-between gap-3 lg:flex">
+                  <Link href="/" className="inline-flex items-center">
+                    <BrandLogo size="sm" />
+                  </Link>
+                  <Link href="/" className="text-xs font-medium text-slate-500 hover:text-slate-900">Home</Link>
+                </div>
+
+                <p className="mt-1 text-xs font-semibold uppercase tracking-[0.16em] text-blue-700 lg:mt-5">Sign in</p>
+                <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Welcome back</h1>
+                <p className="mt-1.5 text-sm text-slate-600">Sign in to message your child&apos;s teachers.</p>
+
+                {!supabaseConfigured && (
+                  <div role="alert" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900">
+                    Missing Supabase config in <code className="font-mono">frontend/.env.local</code>. Restart dev server after adding keys.
+                  </div>
+                )}
+                {checkingSession && (
+                  <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600" aria-live="polite">Checking your session...</p>
+                )}
+                {info && (
+                  <div role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">{info}</div>
+                )}
+                {error && (
+                  <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">{error}</div>
+                )}
+
+                <form onSubmit={handleLogin} className="mt-4 space-y-4" noValidate>
+                  <div>
+                    <label htmlFor="email" className="block text-sm font-medium text-slate-700">Email address</label>
+                    <input
+                      id="email"
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      disabled={loading}
+                      className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-50"
+                      placeholder="you@example.com"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <label htmlFor="password" className="block text-sm font-medium text-slate-700">Password</label>
+                      <Link href="/reset-password" className="text-xs font-medium text-blue-700 hover:text-blue-800">Forgot password?</Link>
+                    </div>
+                    <div className="relative mt-1.5">
+                      <input
+                        id="password"
+                        name="password"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="current-password"
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        disabled={loading}
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-14 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-50"
+                        placeholder="Enter your password"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        disabled={loading}
+                        aria-pressed={showPassword}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 rounded px-1 py-1 text-xs font-semibold text-blue-700 hover:text-blue-800 disabled:opacity-60"
+                      >
+                        {showPassword ? "Hide" : "Show"}
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading || checkingSession}
+                    className="w-full rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-blue-900/10 transition hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {loading ? "Signing in..." : "Sign in"}
+                  </button>
+                </form>
+
+                <p className="mt-4 text-center text-sm text-slate-600">
+                  Don&apos;t have an account?{" "}
+                  <Link href="/signup" className="font-semibold text-blue-700 hover:text-blue-800">Create parent account</Link>
+                </p>
               </div>
             </div>
 
-            {/* Forgot Password */}
-            <div className="flex justify-end">
-              <a
-                href="/reset-password"
-                className="text-sm sm:text-base font-bold text-emerald-700 transition hover:text-emerald-900 hover:underline"
-              >
-                Forgot Password?
-              </a>
-            </div>
-
-            {/* Sign In Button */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-xl bg-emerald-700 px-5 py-4 text-sm sm:text-base font-bold text-white shadow-lg shadow-emerald-700/20 transition duration-200 hover:-translate-y-0.5 hover:bg-emerald-800 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
-            >
-              {loading ? "Signing in..." : "Sign In to ParentConnect"}
-            </button>
-
-          </form>
-
-          {/* Security Information */}
-          <div className="mt-8 flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50/70 p-4">
-            <span className="text-lg text-emerald-700"></span>
-
-            <p className="text-xs leading-6 text-slate-600">
-              Your account is protected. Sign in securely to access
-              your ParentConnect communication portal.
-            </p>
+            <p className="mt-3 text-center text-[11px] text-slate-500">Private access for parents and teachers.</p>
           </div>
-
-          {/* Copyright */}
-          <div className="mt-10 border-t border-slate-200 pt-6 text-center">
-            <p className="text-xs text-slate-400">
-              © 2026 ParentConnect. All rights reserved.
-            </p>
-          </div>
-
-        </div>
-
-      </section>
-
+        </section>
+      </div>
     </main>
   );
 }
-
