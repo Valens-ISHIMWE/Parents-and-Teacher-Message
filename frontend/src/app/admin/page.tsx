@@ -1,9 +1,7 @@
 import Link from "next/link";
 import BrandLogo from "@/components/BrandLogo";
 import DashboardBackdrop from "@/components/DashboardBackdrop";
-
-const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000/api";
-const adminUrl = apiBase.replace(/\/api\/?$/, "/admin/");
+import { ADMIN_URL as adminUrl } from "@/lib/config";
 
 const items = [
   {
