@@ -1,13 +1,17 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabasePublishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-if (!supabaseUrl || !supabasePublishableKey) {
-  throw new Error('Supabase environment variables are missing.');
-}
+const missingEnvMessage =
+  "Missing Supabase configuration. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in frontend/.env.local, then restart the dev server.";
 
-export const supabase = createClient(
-  supabaseUrl,
-  supabasePublishableKey
-);
+export const supabaseConfigured = Boolean(supabaseUrl && supabasePublishableKey);
+
+export const supabase: SupabaseClient = supabaseConfigured
+  ? createClient(supabaseUrl!, supabasePublishableKey!)
+  : (new Proxy({} as SupabaseClient, {
+      get() {
+        throw new Error(missingEnvMessage);
+      },
+    }) as SupabaseClient);

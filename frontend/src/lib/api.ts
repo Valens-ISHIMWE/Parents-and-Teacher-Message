@@ -28,10 +28,11 @@ export async function apiRequest(
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-
-    throw new Error(
-      errorData.error || `Request failed: ${response.status}`
-    );
+    const err = new Error(
+      errorData.error || errorData.detail || `Request failed: ${response.status}`
+    ) as Error & { status?: number };
+    err.status = response.status;
+    throw err;
   }
 
   return response.json();
